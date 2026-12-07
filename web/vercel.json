@@ -1,0 +1,4 @@
+{
+  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
+  "functions": { "api/referee.ts": { "maxDuration": 120 } }
+}

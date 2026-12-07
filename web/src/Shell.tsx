@@ -1,0 +1,131 @@
+import type { ReactNode } from "react";
+import { connect, hasWallet, useAccount } from "./wallet";
+import { FAIRSETTLE, IS_TESTNET, REFEREE, REPO } from "./config";
+import { Link, navigate, useLocation } from "./router";
+import { Mark } from "./ui";
+import { addrUrl, short, sourceUrl } from "./util";
+import { TUSD8 } from "../shared/chain";
+
+function scrollToId(id: string) {
+  document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
+/** A link to a section of the landing page, from anywhere. */
+export function SectionLink({ id, children, className }: { id: string; children: ReactNode; className?: string }) {
+  const { name } = useLocation();
+  return (
+    <a
+      className={className}
+      href={`/#${id}`}
+      onClick={(e) => {
+        e.preventDefault();
+        if (name === "landing") {
+          history.replaceState({}, "", `/#${id}`);
+          scrollToId(id);
+        } else {
+          navigate("/");
+          setTimeout(() => scrollToId(id), 80);
+        }
+      }}
+    >
+      {children}
+    </a>
+  );
+}
+
+export function WalletChip() {
+  const account = useAccount();
+  if (account) return <span className="wallet-chip" title={account}>{short(account, 6, 4)}</span>;
+  return (
+    <button className="btn small quiet" onClick={() => connect().catch(() => {})} disabled={!hasWallet()} title={hasWallet() ? undefined : "No wallet found in this browser"}>
+      Connect wallet
+    </button>
+  );
+}
+
+export function Header() {
+  const { name } = useLocation();
+  const inApp = name === "app" || name === "lease";
+  return (
+    <header className="top">
+      <div className="wrap bar">
+        <Link to="/" className="brand" aria-label="Fair Settle, home">
+          <Mark />
+          <span>Fair Settle</span>
+        </Link>
+        <nav className="nav" aria-label="Main">
+          {inApp ? (
+            <>
+              <Link to="/" className="nav-opt">Overview</Link>
+              <a className="nav-opt" href={REPO} target="_blank" rel="noreferrer">GitHub</a>
+              <WalletChip />
+            </>
+          ) : (
+            <>
+              <SectionLink id="how" className="nav-opt">How it works</SectionLink>
+              <SectionLink id="rules" className="nav-opt">Rules</SectionLink>
+              <SectionLink id="safety" className="nav-opt">Safety</SectionLink>
+              <a className="nav-opt" href={REPO} target="_blank" rel="noreferrer">GitHub</a>
+              <Link to="/app" className="btn primary small">Open the app</Link>
+            </>
+          )}
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+export function Footer() {
+  const { name } = useLocation();
+  return (
+    <footer className="site-foot">
+      <div className="wrap">
+        <div className="foot-cta">
+          <h2>Get your deposit back by rule.</h2>
+          {name === "landing" ? <Link to="/app" className="btn primary">Open the app</Link> : <Link to="/" className="btn primary">How it works</Link>}
+        </div>
+        <div className="foot-grid">
+          <div>
+            <p className="eyebrow">Contract</p>
+            <ul className="addrs">
+              <li>
+                <span>FairSettle</span>
+                {FAIRSETTLE ? (addrUrl(FAIRSETTLE) ? <a href={addrUrl(FAIRSETTLE)} target="_blank" rel="noreferrer"><code>{FAIRSETTLE}</code></a> : <code>{FAIRSETTLE}</code>) : <span>Not deployed yet</span>}
+              </li>
+              <li>
+                <span>Source</span>
+                <a href={sourceUrl} target="_blank" rel="noreferrer">contracts/src/FairSettle.sol</a>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <p className="eyebrow">Token and referee</p>
+            <ul className="addrs">
+              <li>
+                <span>tUSD8, the deposit token</span>
+                {addrUrl(TUSD8) ? <a href={addrUrl(TUSD8)} target="_blank" rel="noreferrer"><code>{TUSD8}</code></a> : <code>{TUSD8}</code>}
+              </li>
+              <li>
+                <span>Referee service key</span>
+                {REFEREE ? (addrUrl(REFEREE) ? <a href={addrUrl(REFEREE)} target="_blank" rel="noreferrer"><code>{REFEREE}</code></a> : <code>{REFEREE}</code>) : <span>Not set yet</span>}
+              </li>
+            </ul>
+          </div>
+          <div>
+            <p className="eyebrow">Source</p>
+            <ul className="addrs">
+              <li>
+                <span>Code and tests</span>
+                <a href={REPO} target="_blank" rel="noreferrer">github.com/Techkeyy/fairsettle</a>
+              </li>
+              <li>
+                <span>Status</span>
+                <span>{IS_TESTNET ? "Testnet only. Nothing here touches real money." : "Local test network. Nothing here touches real money."}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
