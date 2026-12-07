@@ -1,6 +1,6 @@
 # Fair Settle: director.md
 
-**STATUS (2026-12-07): PHASE 1 DEFINE done. Order 01 (contracts) about to start. Waiting on owner: Discord faucet to the deployer, OK to reuse the Anthropic key, real room photos.**
+**STATUS (2026-12-07): Order 01 contract COMPONENT PROVEN (68 tests + 3 fork tests green, re-run by director); one security fix in progress. Order 02 (web + API) building. Not deployed: waiting on owner's Discord faucet claim and an Anthropic key in .env (the porter .env key was empty).**
 
 Hackathon: QDay Aevum Builder Challenge #1 (DoraHacks, https://dorahacks.io/hackathon/qday/detail). **Deadline 2026-12-11 08:00 UTC** (internal target: submit by 2026-12-10 22:00 UTC). Prizes $800/$500/$200. Top 5 present live on 2026-12-15.
 Research: `Desktop/skill/idea-research/qday-aevum-builder-challenge-idea-research.md` (the idea was called Handback; the owner renamed it **Fair Settle** on 2026-12-07). Run 2 (Pricefall) was considered and set aside by the owner; the director agreed (close call; Fair Settle has the stronger pain and the stronger fit with the rubric's agent and safety criteria).
@@ -123,3 +123,12 @@ Checks order: state first, then time windows against the stored deadlines, then 
 - 2026-12-07: owner picked Fair Settle (ex-Handback). Director read the master skill, studied the Spacefill UI, set up the repo and wallets, wrote DEFINE.
 - 2026-12-07: order 01 (contracts, Sonnet) and order 02 (web + API, Sonnet) running in parallel. Spec changes sent to 01: `claimDocHash` on claim, `noteHash` on respond, `createdBlock` stored, leaseId indexed. Note: forge libs landed at repo-root `lib/` (submodules); review at order 01 report. Aevum ~1 block/s (measured), gas 1 gwei.
 - Owner asked for: Discord faucet to the deployer; OK to reuse the Anthropic key from Desktop/porter/.env for the referee; real room photos (move-in clean, move-out with a mark).
+
+## Security pass before deploy (order 01, 2026-12-07, director, critical-bug + audit lenses)
+Read FairSettle.sol in full against the payoff table.
+- Reentrancy: every money path is nonReentrant, state is written before transfers, SafeERC20. PASS.
+- Signature binding: lodge nonce = termsHash (chainid, contract, id, every term); receiveWithAuthorization can only be pulled by the contract. respondWithSig is EIP-712 over (id, mask, noteHash, deadline); replay blocked by the Claimed state. PASS.
+- Division by zero in decide: Disputed always has disputed > 0 (items have amount > 0; respond only enters Disputed with disputed > 0). PASS.
+- Bounded loops (8 items). PASS.
+- **FINDING (fixed in order 01b):** settle (b) set decideDeadline = responseDeadline + decideWindow, so a late settle(b) could leave the referee no time and settle (c) would hand the whole claim to the silent tenant (a profitable dodge). Fix: decideDeadline = settle time + decideWindow.
+- Disclosed limit: tUSD8 is USDC-style; if the token ever blacklisted a party, transfers to them would revert and that lease would be stuck (testnet token; noted in README).
