@@ -1,6 +1,6 @@
 # Fair Settle: director.md
 
-**STATUS (2026-12-07): Order 01 contract COMPONENT PROVEN (68 tests + 3 fork tests green, re-run by director); one security fix in progress. Order 02 (web + API) building. Not deployed: waiting on owner's Discord faucet claim and an Anthropic key in .env (the porter .env key was empty).**
+**STATUS (2026-12-07, later): contract COMPONENT PROVEN (69 tests + 3 fork tests; settle(b) deadline fix done). Web + API INTEGRATION PROVEN on a local fork with a stub model (df8ab2c). Keeper proven on a local fork for all three timeouts (588327e). BLOCKED: deployer has 0 tQDAY (owner's Discord faucet claim) and no ANTHROPIC_API_KEY in .env. Next once unblocked: deploy to Aevum, Vercel, public repo, real-referee runs, payoff rows on testnet, README, film, submit by 2026-12-10 22:00 UTC.**
 
 Hackathon: QDay Aevum Builder Challenge #1 (DoraHacks, https://dorahacks.io/hackathon/qday/detail). **Deadline 2026-12-11 08:00 UTC** (internal target: submit by 2026-12-10 22:00 UTC). Prizes $800/$500/$200. Top 5 present live on 2026-12-15.
 Research: `Desktop/skill/idea-research/qday-aevum-builder-challenge-idea-research.md` (the idea was called Handback; the owner renamed it **Fair Settle** on 2026-12-07). Run 2 (Pricefall) was considered and set aside by the owner; the director agreed (close call; Fair Settle has the stronger pain and the stronger fit with the rubric's agent and safety criteria).
@@ -122,6 +122,7 @@ Checks order: state first, then time windows against the stored deadlines, then 
 ## Log
 - 2026-12-07: owner picked Fair Settle (ex-Handback). Director read the master skill, studied the Spacefill UI, set up the repo and wallets, wrote DEFINE.
 - 2026-12-07: order 01 (contracts, Sonnet) and order 02 (web + API, Sonnet) running in parallel. Spec changes sent to 01: `claimDocHash` on claim, `noteHash` on respond, `createdBlock` stored, leaseId indexed. Note: forge libs landed at repo-root `lib/` (submodules); review at order 01 report. Aevum ~1 block/s (measured), gas 1 gwei.
+- 2026-12-07: security pass found a settle(b) hole (late settle could starve the referee); fixed, test added (69 tests). Order 02 + fix pass 02b accepted (build green, no secrets): df8ab2c. Order 03 keeper accepted: 588327e. Mobile clipping was a headless-Chrome 500 px artifact; DOM shows no overflow.
 - Owner asked for: Discord faucet to the deployer; OK to reuse the Anthropic key from Desktop/porter/.env for the referee; real room photos (move-in clean, move-out with a mark).
 
 ## Security pass before deploy (order 01, 2026-12-07, director, critical-bug + audit lenses)
