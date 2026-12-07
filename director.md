@@ -121,3 +121,5 @@ Checks order: state first, then time windows against the stored deadlines, then 
 
 ## Log
 - 2026-12-07: owner picked Fair Settle (ex-Handback). Director read the master skill, studied the Spacefill UI, set up the repo and wallets, wrote DEFINE.
+- 2026-12-07: order 01 (contracts, Sonnet) and order 02 (web + API, Sonnet) running in parallel. Spec changes sent to 01: `claimDocHash` on claim, `noteHash` on respond, `createdBlock` stored, leaseId indexed. Note: forge libs landed at repo-root `lib/` (submodules); review at order 01 report. Aevum ~1 block/s (measured), gas 1 gwei.
+- Owner asked for: Discord faucet to the deployer; OK to reuse the Anthropic key from Desktop/porter/.env for the referee; real room photos (move-in clean, move-out with a mark).
