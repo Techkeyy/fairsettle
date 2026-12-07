@@ -127,7 +127,7 @@ export function ClaimView({ lease, events, responded }: { lease: Lease; events: 
           const reason = reasons?.find((r) => r.index === i)?.reason;
           return (
             <div key={i} className={`item ${acc ? "accepted" : disputed ? "disputed" : ""}`}>
-              <div className="top">
+              <div className="item-top">
                 <b>Item {i + 1}{doc.state === "ok" && valid ? `: ${doc.value.items[i]?.description ?? ""}` : ""}</b>
                 <span className="amt num">{usd(amt)}</span>
               </div>
@@ -173,7 +173,7 @@ export function DecisionView({ lease, events }: { lease: Lease; events: Ev[] }) 
           )}
           <p className="hint">
             Reasons hash{" "}
-            {keccak256(toBytes(decision.text)) === hash.toLowerCase() ? <b className="fp-ok">matches the hash the referee wrote on chain</b> : <b className="fp-bad">does not match the hash on chain</b>} (<code>{hash.slice(0, 10)}…{hash.slice(-6)}</code>). Model: {decision.value.model}.
+            {keccak256(toBytes(decision.text)) === hash.toLowerCase() ? <b className="fp-ok">matches the hash the referee wrote on chain</b> : <b className="fp-bad">does not match the hash on chain</b>} (<code>{hash.slice(0, 10)}…{hash.slice(-6)}</code>). Model: {decision.value.model.startsWith("claude") ? `Claude (${decision.value.model})` : decision.value.model}.
           </p>
         </>
       )}

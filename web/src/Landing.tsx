@@ -1,7 +1,7 @@
 import { Art1, Art2, Art3, Art4, HeroArt } from "./Art";
 import Settlement from "./Settlement";
 import { SectionLink } from "./Shell";
-import { FAIRSETTLE, IS_TESTNET, REPO } from "./config";
+import { CHAIN_ID, FAIRSETTLE, IS_TESTNET, REPO } from "./config";
 import { useFeed } from "./data";
 import { useReveal } from "./reveal";
 import { Link } from "./router";
@@ -66,14 +66,15 @@ const sum = (v: unknown) => (v as bigint[]).reduce((a, b) => a + b, 0n);
 function describe(e: Ev): string | null {
   const a = e.args;
   const id = e.id.toString();
+  const t = (v: unknown) => `${usd(v as bigint)} tUSD8`;
   switch (e.name) {
-    case "LeaseCreated": return `Lease ${id} created · ${usd(a.deposit as bigint)}`;
-    case "Lodged": return `Lease ${id} deposit paid · ${usd(a.deposit as bigint)}`;
-    case "Claimed": return `Lease ${id} claim · ${usd(sum(a.amounts))}`;
-    case "Responded": return `Lease ${id} answered · ${usd(a.accepted as bigint)} accepted, ${usd(a.disputed as bigint)} disputed`;
-    case "Decided": return `Lease ${id} decided · landlord ${usd(a.toLandlord as bigint)}, tenant ${usd(a.toTenant as bigint)}`;
-    case "SettledByTimeout": return `Lease ${id} settled by timeout`;
-    case "Settled": return `Lease ${id} settled · landlord ${usd(a.toLandlord as bigint)}, tenant ${usd(a.toTenant as bigint)}`;
+    case "LeaseCreated": return `Lease created · ${t(a.deposit)} deposit · lease #${id}`;
+    case "Lodged": return `Deposit paid · ${t(a.deposit)} · lease #${id}`;
+    case "Claimed": return `Claim filed · ${t(sum(a.amounts))} · lease #${id}`;
+    case "Responded": return `Tenant responded · ${t(a.accepted)} accepted, ${t(a.disputed)} disputed · lease #${id}`;
+    case "Decided": return `Referee decided · landlord ${t(a.toLandlord)}, tenant ${t(a.toTenant)} · lease #${id}`;
+    case "SettledByTimeout": return `Timeout applied · lease #${id}`;
+    case "Settled": return `Settled · landlord ${t(a.toLandlord)}, tenant ${t(a.toTenant)} · lease #${id}`;
     default: return null;
   }
 }
@@ -89,7 +90,10 @@ function LiveStrip({ feed, loading, error }: { feed?: Ev[]; loading: boolean; er
           : error && !feed ? <span className="muted">Could not read the chain right now.</span>
           : rows.length === 0 ? <span className="muted">No leases yet. The first one will show up here.</span>
           : rows.map((e) => (
-            <Tx key={`${e.tx}-${e.index}`} hash={e.tx} label={describe(e)!} />
+            <span className="ev" key={`${e.tx}-${e.index}`}>
+              <Link to={`/lease/${e.id}`}>{describe(e)}</Link>
+              <Tx hash={e.tx} label="tx" />
+            </span>
           ))}
       </div>
     </div>
@@ -208,7 +212,7 @@ function BuiltOn() {
         <p className="eyebrow">Built on</p>
         <h2 id="built-h">Three parts, all checkable.</h2>
         <div className="built-grid">
-          <div><h4>{IS_TESTNET ? "QDay Aevum testnet" : "Local Aevum fork"}</h4><p>The FairSettle contract holds every deposit and every rule. It has no owner, no pause and no fees.</p></div>
+          <div><h4>{IS_TESTNET ? "Aevum testnet (chain 44005)" : `Local Aevum fork (chain ${CHAIN_ID})`}</h4><p>The FairSettle contract holds every deposit and every rule. It has no owner, no pause and no fees.</p></div>
           <div><h4>tUSD8, gasless deposits</h4><p>The deposit token supports signed transfers (EIP-3009). The tenant signs once; a relayer pays the network fee. <code>{TUSD8.slice(0, 10)}…</code></p></div>
           <div><h4>Claude as the referee</h4><p>Claude reads the claim, the statements and the verified photos, and writes a reason for each disputed item. Its reasons are stored and hashed on chain.</p></div>
         </div>

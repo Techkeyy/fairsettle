@@ -199,7 +199,8 @@ async function deliberate(lease: Lease): Promise<Decision> {
   if (used === 0) text("No verified photo is available for this dispute.");
 
   // REFEREE_ANTHROPIC_BASE_URL is for local testing against a stand-in server only.
-  const client = new Anthropic({ baseURL: process.env.REFEREE_ANTHROPIC_BASE_URL || undefined, maxRetries: 0 });
+  const stub = process.env.NODE_ENV !== "production" ? process.env.REFEREE_ANTHROPIC_BASE_URL || undefined : undefined;
+  const client = new Anthropic({ baseURL: stub, maxRetries: 0 });
   const res = await client.messages.create({
     model: MODEL,
     max_tokens: 3000,
@@ -236,7 +237,7 @@ async function deliberate(lease: Lease): Promise<Decision> {
       reason: disputed ? String(g?.reason ?? "The referee gave no reason for this item, so it was awarded 0.").slice(0, 1200) : "Accepted by the tenant.",
     };
   });
-  return { version: 1, leaseId: lease.id.toString(), model: MODEL, items, summary: String(got.summary ?? "").slice(0, 1200), unverified, decidedAt: new Date().toISOString() };
+  return { version: 1, leaseId: lease.id.toString(), model: stub ? "local test stub (not Claude)" : MODEL, items, summary: String(got.summary ?? "").slice(0, 1200), unverified, decidedAt: new Date().toISOString() };
 }
 
 const fmt = (v: bigint) => (Number(v) / 1e6).toFixed(2);

@@ -367,7 +367,7 @@ export function RespondPanel({ lease, events, role, reload }: { lease: Lease; ev
           <div className="items">
             {lease.amounts.map((amt, i) => (
               <div className={`item ${accept[i] ? "accepted" : ""}`} key={i}>
-                <div className="top">
+                <div className="item-top">
                   <label className="check">
                     <input type="checkbox" checked={accept[i]} onChange={(e) => setAccept((c) => c.map((x, j) => (j === i ? e.target.checked : x)))} />
                     Item {i + 1}{doc.state === "ok" && valid ? `: ${doc.value.items[i]?.description}` : ""}

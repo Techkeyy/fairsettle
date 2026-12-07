@@ -34,7 +34,7 @@ function usePolled<T>(load: () => Promise<T>, deps: unknown[], everyMs: number):
           setError(undefined);
         }
       } catch (e) {
-        if (!dead) setError(e instanceof Error ? e.message : "Could not read the chain.");
+        if (!dead) { console.error(e); setError("The network did not answer. Check your connection and try again."); }
       } finally {
         if (!dead) setLoading(false);
       }
