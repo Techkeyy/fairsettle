@@ -1,0 +1,26 @@
+name: keeper
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: keeper
+  cancel-in-progress: false
+jobs:
+  keeper:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: keeper
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node keeper.mjs
+        env:
+          RPC_URL: ${{ secrets.RPC_URL }}
+          FAIRSETTLE_ADDRESS: ${{ secrets.FAIRSETTLE_ADDRESS }}
+          KEEPER_PRIVATE_KEY: ${{ secrets.KEEPER_PRIVATE_KEY }}
+          REFEREE_URL: ${{ secrets.REFEREE_URL }}
