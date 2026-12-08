@@ -301,8 +301,10 @@ export function ClaimForm({ lease, reload }: { lease: Lease; reload: () => void 
       </div>
       <div style={{ marginTop: 16 }}>
         <div className="sum-line"><span>Claim total</span><b className="num">{usd(total)}</b></div>
-        <div className="sum-line"><span>Bond (25% of the claim above 10% of the deposit: 25% × max(0, {usd(total)} − {usd(lease.deposit / 10n)}))</span><b className="num">{usd(bond)}</b></div>
-        <p className="hint">The bond is pulled from your wallet now and returns to you in proportion to what the referee awards. A greedy claim costs you.</p>
+        <div className="sum-line"><span>Bond you post (25% of the claim above 10% of the deposit: 25% × max(0, {usd(total)} − {usd(lease.deposit / 10n)}))</span><b className="num">{usd(bond)}</b></div>
+        <p className="hint">{bond > 0n
+          ? <>You post a bond of <b className="num">{usd(bond)}</b>; you lose part of it if the referee rejects part of your claim. It is pulled from your wallet now. The tenant gets the share of it matching what the referee rejects of the disputed items, and you get the rest back. If the tenant accepts everything, or the referee stays silent, you get all of it back.</>
+          : <>No bond is needed while the claim is no more than {usd(lease.deposit / 10n)} (10% of the deposit). Above that you post a bond and lose part of it if the referee rejects part of your claim.</>}</p>
       </div>
       {touched && problems.length > 0 && <Notice kind="bad">{problems.join(" ")}</Notice>}
       <div className="btn-row">

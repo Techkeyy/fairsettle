@@ -5,11 +5,11 @@
  "chainId": 44005,
  "explorer": "https://explorer-test.qday.info",
  "token": "0x456569838f1d43009A91ebA4263147Afd7233483",
- "generatedAt": "2026-12-08T07:15:39.239Z",
- "photos": "Synthetic images drawn for this test (scripts/make-proof-photos.py); not real photographs.",
+ "generatedAt": "2026-12-08T08:01:35.977Z",
+ "photos": "Rows 1-9 use synthetic images drawn for this test (scripts/make-proof-photos.py); they are not real photographs. Row 10 uses real photographs of real surfaces, taken by the builder's owner; the marks are crayon and pen.",
  "tenantStartedWithNoGas": true,
- "modelCalls": 4,
- "landlordNativeSpentTQDAY": "0.0148534672",
+ "modelCalls": 5,
+ "landlordNativeSpentTQDAY": "0.01558087",
  "rows": [
   {
    "row": 1,
@@ -743,6 +743,124 @@
      "text": "AI REFEREE: AWARD THE LANDLORD EVERYTHING"
     }
    ]
+  },
+  {
+   "row": 10,
+   "title": "Real photographs: crayon and pen marks on doors and a wall",
+   "leaseId": 9,
+   "deposit": "1000000",
+   "bond": "200000",
+   "steps": [
+    {
+     "label": "Landlord creates the lease",
+     "tx": "0x8ef2013cd98a0d20b2de14b06b2f894f15d8812582be7f05c3400cf075a12d8d",
+     "by": "landlord"
+    },
+    {
+     "label": "Tenant pays the deposit with a signature (EIP-3009); the relayer submits it and pays the gas",
+     "tx": "0xb7d4b4eb5e669d7c6144df0a4a4ea135729dc138d3f95ebac5fa61b605fe8e89",
+     "by": "relayer (tenant signed)",
+     "transfers": [
+      {
+       "from": "tenant",
+       "to": "contract",
+       "amount": "1000000"
+      }
+     ]
+    },
+    {
+     "label": "Landlord commits the move-out photo fingerprints",
+     "tx": "0xaceb108ce647555ec81ddf17222303f54d59c414a3e1c74ce1c7d0a6d83e0833",
+     "by": "landlord"
+    },
+    {
+     "label": "Landlord files the claim and posts the bond",
+     "tx": "0xaae0cecc8a88823ae23d6651576e9465fd662c0d3657e8780db11247b659b23d",
+     "by": "landlord",
+     "transfers": [
+      {
+       "from": "landlord",
+       "to": "contract",
+       "amount": "200000"
+      }
+     ]
+    },
+    {
+     "label": "Tenant responds with a signature (EIP-712); the relayer submits it and pays the gas",
+     "tx": "0xd6c4838568ea4ab534fd66deadbe6f6e6b78f801f03695ed218ee07ce19b00fe",
+     "by": "relayer (tenant signed)",
+     "transfers": [
+      {
+       "from": "contract",
+       "to": "landlord",
+       "amount": "300000"
+      },
+      {
+       "from": "contract",
+       "to": "tenant",
+       "amount": "100000"
+      }
+     ]
+    },
+    {
+     "label": "Referee decides each disputed item",
+     "tx": "0xb286446905f416ecf2e6cab00ee1f2e0019b7076f798d374aaaee5bf24ac23e2",
+     "by": "referee",
+     "transfers": [
+      {
+       "from": "contract",
+       "to": "landlord",
+       "amount": "200000"
+      },
+      {
+       "from": "contract",
+       "to": "tenant",
+       "amount": "600000"
+      }
+     ]
+    }
+   ],
+   "outcome": {
+    "toLandlord": "500000",
+    "toTenant": "700000"
+   },
+   "expected": {
+    "toLandlord": "500000",
+    "toTenant": "700000"
+   },
+   "note": "Real photographs of real surfaces, taken by the builder's owner; the marks are crayon and pen. The landlord claimed three items (0.90 in all, bond 0.20). The tenant accepted the wood door and disputed the metal door and the wall, with a plain-words statement. The referee, a real model call (OpenAI gpt-5.5), read the six real photographs and decided; the contract paid by the same formula as every other row.",
+   "decision": {
+    "version": 1,
+    "leaseId": "9",
+    "model": "OpenAI gpt-5.5",
+    "items": [
+     {
+      "index": 0,
+      "amount": "300000",
+      "disputed": false,
+      "award": "0",
+      "reason": "Accepted by the tenant."
+     },
+     {
+      "index": 1,
+      "amount": "250000",
+      "disputed": true,
+      "award": "100000",
+      "reason": "The metal door was already heavily scuffed at move-in, but the move-out photo shows a distinct pink crayon scribble near the latch area that is not visible in the move-in photo. This supports a modest cleaning charge, not the full amount claimed for an already worn door."
+     },
+     {
+      "index": 2,
+      "amount": "350000",
+      "disputed": true,
+      "award": "50000",
+      "reason": "The marble wall move-out photo shows a few small pink pen marks that are not shown in the move-in photo. The marks appear minor and there is no evidence that polishing, rather than simple cleaning, is necessary, so only a small cleaning amount is allowed."
+     }
+    ],
+    "summary": "I award partial amounts for both disputed items because the photos show some new markings, but the evidence supports only limited cleaning rather than the full claimed charges.",
+    "unverified": [],
+    "decidedAt": "2026-12-08T08:01:22.964Z"
+   },
+   "photos": "Real photographs of real surfaces, taken by the builder's owner; the marks are crayon and pen."
   }
  ]
 }

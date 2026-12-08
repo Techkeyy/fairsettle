@@ -2,6 +2,7 @@ import { Link } from "./router";
 import { Tx } from "./ui";
 import { usd } from "./util";
 import { sourceUrl } from "./util";
+import { bondSplit } from "../shared/lease";
 import proofData from "../shared/proof.json";
 
 type Step = { label: string; tx: string; by: string; transfers?: { from: string; to: string; amount: string }[] };
@@ -17,6 +18,7 @@ type Row = {
   expected: { toLandlord: string; toTenant: string };
   note: string;
   decision?: { model: string; items: DecisionItem[]; summary: string; unverified: string[] };
+  photos?: string;
   injectedLine?: string;
   injections?: { where: string; text: string }[];
 };
@@ -24,6 +26,16 @@ type Proof = { contract: string; deployBlock: number; deployTx: string; explorer
 const proof = proofData as unknown as Proof;
 
 const u = (v: string) => usd(BigInt(v));
+
+/** The row's bond split, from the bond and the referee's per-item awards (same arithmetic as the contract). */
+function bondText(r: Row): string {
+  const bond = BigInt(r.bond);
+  if (bond === 0n) return "No bond";
+  const disputed = r.decision ? r.decision.items.filter((i) => i.disputed) : [];
+  if (!r.decision || disputed.length === 0) return `${u(r.bond)} back to the landlord`;
+  const b = bondSplit(bond, disputed.reduce((a, i) => a + BigInt(i.amount), 0n), r.decision.items.map((i) => (i.disputed ? BigInt(i.award) : 0n)));
+  return `${usd(b.toLandlord)} to the landlord, ${usd(b.toTenant)} to the tenant (won ${usd(b.won)} of ${usd(b.disputed)})`;
+}
 
 export default function ProofPage() {
   const rows = proof.rows;
@@ -45,7 +57,7 @@ export default function ProofPage() {
 
         <div className="proof-sum" role="table" aria-label="Summary of payoff rows">
           <div className="proof-sum-row head" role="row">
-            <span role="columnheader">Row</span><span role="columnheader">Lease</span><span role="columnheader">Landlord gets</span><span role="columnheader">Tenant gets</span><span role="columnheader">Table says</span><span role="columnheader">Match</span>
+            <span role="columnheader">Row</span><span role="columnheader">Lease</span><span role="columnheader">Bond</span><span role="columnheader">Landlord gets</span><span role="columnheader">Tenant gets</span><span role="columnheader">Table says</span><span role="columnheader">Match</span>
           </div>
           {rows.map((r) => {
             const ok = r.outcome.toLandlord === r.expected.toLandlord && r.outcome.toTenant === r.expected.toTenant;
@@ -53,6 +65,7 @@ export default function ProofPage() {
               <div className="proof-sum-row" role="row" key={r.row}>
                 <span role="cell" className="c-row"><a href={`#row-${r.row}`}>{r.title}</a></span>
                 <span role="cell" data-label="Lease"><Link to={`/lease/${r.leaseId}`}>#{r.leaseId}</Link></span>
+                <span role="cell" data-label="Bond" className="bond-cell">{bondText(r)}</span>
                 <span role="cell" className="num" data-label="Landlord gets">{u(r.outcome.toLandlord)}</span>
                 <span role="cell" className="num" data-label="Tenant gets">{u(r.outcome.toTenant)}</span>
                 <span role="cell" className="num" data-label="Table says">{u(r.expected.toLandlord)} / {u(r.expected.toTenant)}</span>
@@ -65,10 +78,12 @@ export default function ProofPage() {
         {rows.map((r) => (
           <section className="proof-row" id={`row-${r.row}`} key={r.row} aria-labelledby={`pr-${r.row}`}>
             <h2 id={`pr-${r.row}`}>{r.title}</h2>
+            {r.photos && <p className="proof-real"><b>{r.photos}</b></p>}
             <p className="muted">
               <Link to={`/lease/${r.leaseId}`}>Lease #{r.leaseId}</Link> · deposit {u(r.deposit)}{BigInt(r.bond) > 0n ? ` · bond ${u(r.bond)}` : ""} · landlord {u(r.outcome.toLandlord)} · tenant {u(r.outcome.toTenant)}
             </p>
             <p>{r.note}</p>
+            {BigInt(r.bond) > 0n && <p className="muted" data-testid="row-bond">Bond: {bondText(r)}.</p>}
             <ol className="proof-steps">
               {r.steps.map((s) => (
                 <li key={s.tx}>

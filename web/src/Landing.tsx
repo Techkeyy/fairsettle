@@ -156,6 +156,7 @@ function Rules() {
     ["The landlord never claims", "The whole deposit goes to the tenant. Anyone can trigger it once the claim window has passed.", "No claim in time"],
     ["The tenant accepts everything", "The landlord gets the claim and the bond back. The tenant gets the rest of the deposit.", "Response window"],
     ["The tenant accepts some, disputes the rest", "The accepted part goes to the landlord and the unclaimed rest to the tenant, both at once. The referee rules on each disputed item. The bond follows the share the landlord won.", "Before the referee decides"],
+    ["An inflated claim costs the landlord", "The landlord posts a bond with the claim: 25% of the amount above 10% of the deposit. They lose the share of it that matches what the referee rejects of the disputed items.", "When the claim is filed"],
     ["The tenant stays silent", "The unclaimed rest returns to the tenant. Every claim item goes to the referee. Silence never costs the tenant the whole deposit.", "After the response window"],
     ["The referee stays silent", "The disputed money goes to the tenant and the bond goes back to the landlord.", "After the decision window"],
     ["Both agree to end early", "Either side proposes who gets what. The other accepts. Nothing moves without both.", "Any time before a decision"],

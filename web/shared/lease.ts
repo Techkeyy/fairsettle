@@ -81,3 +81,16 @@ export const acceptedTotal = (l: Lease) => l.amounts.reduce((a, b, i) => (((l.ac
 export const disputedTotal = (l: Lease) => l.claimTotal - acceptedTotal(l);
 /** Bond rule: 25% of the claim above 10% of the deposit. */
 export const bondFor = (deposit: bigint, claim: bigint) => (claim > deposit / 10n ? ((claim - deposit / 10n) * 25n) / 100n : 0n);
+
+/**
+ * Where the landlord's claim bond went, computed exactly as the contract does.
+ * `awards` is the Decided event's per-item awards when the referee ruled; without it a settled lease returned the bond
+ * (everything accepted, mutual release, or referee silent).
+ */
+export function bondSplit(bond: bigint, disputed: bigint, awards?: bigint[]) {
+  if (bond === 0n) return { kind: "none" as const, toLandlord: 0n, toTenant: 0n, won: 0n, disputed };
+  if (!awards || disputed === 0n) return { kind: "returned" as const, toLandlord: bond, toTenant: 0n, won: 0n, disputed };
+  const won = awards.reduce((a, b) => a + b, 0n);
+  const toLandlord = (bond * won) / disputed;
+  return { kind: "split" as const, toLandlord, toTenant: bond - toLandlord, won, disputed };
+}

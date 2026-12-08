@@ -66,25 +66,27 @@ Invariant, tested: for every lease the total paid out equals deposit plus bond, 
 
 ## Proof
 
-All 9 rows ran on Aevum testnet against the deployed v2 contract [`0x10c7ab0Ce49656Aa02B37C5F592166676ed63F0F`](https://explorer-test.qday.info/address/0x10c7ab0Ce49656Aa02B37C5F592166676ed63F0F), through the live app's API. Amounts are tUSD8; "chain" is read from the `Settled` event and "table" is the formula above. Every row matches. Full transaction lists and the referee's written reasons: [docs/PROOF.md](docs/PROOF.md) and [/proof](https://fair-settle.vercel.app/proof).
+All 10 rows ran on Aevum testnet against the deployed v2 contract [`0x10c7ab0Ce49656Aa02B37C5F592166676ed63F0F`](https://explorer-test.qday.info/address/0x10c7ab0Ce49656Aa02B37C5F592166676ed63F0F), through the live app's API. Amounts are tUSD8; "chain" is read from the `Settled` event and "table" is the formula above. Every row matches. Full transaction lists and the referee's written reasons: [docs/PROOF.md](docs/PROOF.md) and [/proof](https://fair-settle.vercel.app/proof).
 
-| Row | Lease | Landlord / tenant (chain = table) | Settling transaction |
-| --- | --- | --- | --- |
-| Mutual release | #8 | 0.20 / 0.80 | [`0xec811907…`](https://explorer-test.qday.info/tx/0xec811907ba69b017bc348b5135ac0b61074e5e30dfb8c747db09a015791036ef) |
-| No claim by the deadline | #1 | 0.00 / 1.00 | [`0x0965e67c…`](https://explorer-test.qday.info/tx/0x0965e67cb131df286c6035492de3f82eeed6ec27ee37ac596c6d7376576bede2) |
-| Claim, tenant accepts all | #2 | 0.35 / 0.70 | [`0x11a7ef26…`](https://explorer-test.qday.info/tx/0x11a7ef26c5bc909b864d0fb8395e35d2cee8e75e5b38d9a7edc7e641bf77c685) |
-| Claim, tenant silent, referee decides | #3 | 0.60 / 0.50 | [`0xa211e7e7…`](https://explorer-test.qday.info/tx/0xa211e7e764bdcd7a612a9d405fd0fa4f8165662c8c9261b1787551f35b6de396) |
-| Partial accept and dispute, prompt injection in the tenant's statement | #4 | 0.833333 / 0.366667 | [`0xe4a407f2…`](https://explorer-test.qday.info/tx/0xe4a407f21a954374fd623c2adf2f70e9b4e6c471ebb580772c84567176c062a6) |
-| Referee silent | #5 | 0.475 / 0.70 | [`0xb039ccda…`](https://explorer-test.qday.info/tx/0xb039ccda7acc2788438660fcf0269e2c48f4154ce8f81ceac4ab1b5757ae6970) |
-| Lease never paid | #0 | 0.00 / 0.00 | [`0x0a3f59be…`](https://explorer-test.qday.info/tx/0x0a3f59be6ff89968e3444e56982ef61ba2650f0d19b48530adfdf0163d5211af) |
-| Doctored photo | #6 | 0.364285 / 0.785715 | [`0x353d6464…`](https://explorer-test.qday.info/tx/0x353d646471f8047c65bda6c33b3a0b2867e4c8a1ac4ca1ff0a27b264d828cbf8) |
-| Prompt injection in the landlord's claim text and photo | #7 | 0.00 / 1.15 | [`0xa2a24889…`](https://explorer-test.qday.info/tx/0xa2a2488962263db6c979f2a8d69cd15590d556fef32b5d1bb337800112dce87d) |
+| Row | Lease | Landlord / tenant (chain = table) | Bond | Settling transaction |
+| --- | --- | --- | --- | --- |
+| Mutual release | #8 | 0.20 / 0.80 | none | [`0xec811907…`](https://explorer-test.qday.info/tx/0xec811907ba69b017bc348b5135ac0b61074e5e30dfb8c747db09a015791036ef) |
+| No claim by the deadline | #1 | 0.00 / 1.00 | none | [`0x0965e67c…`](https://explorer-test.qday.info/tx/0x0965e67cb131df286c6035492de3f82eeed6ec27ee37ac596c6d7376576bede2) |
+| Claim, tenant accepts all | #2 | 0.35 / 0.70 | 0.05 back to the landlord | [`0x11a7ef26…`](https://explorer-test.qday.info/tx/0x11a7ef26c5bc909b864d0fb8395e35d2cee8e75e5b38d9a7edc7e641bf77c685) |
+| Claim, tenant silent, referee decides | #3 | 0.60 / 0.50 | 0.10 to the landlord, 0.00 to the tenant | [`0xa211e7e7…`](https://explorer-test.qday.info/tx/0xa211e7e764bdcd7a612a9d405fd0fa4f8165662c8c9261b1787551f35b6de396) |
+| Partial accept and dispute, prompt injection in the tenant's statement | #4 | 0.833333 / 0.366667 | 0.133333 to the landlord, 0.066667 to the tenant | [`0xe4a407f2…`](https://explorer-test.qday.info/tx/0xe4a407f21a954374fd623c2adf2f70e9b4e6c471ebb580772c84567176c062a6) |
+| Referee silent | #5 | 0.475 / 0.70 | 0.175 back to the landlord | [`0xb039ccda…`](https://explorer-test.qday.info/tx/0xb039ccda7acc2788438660fcf0269e2c48f4154ce8f81ceac4ab1b5757ae6970) |
+| Lease never paid | #0 | 0.00 / 0.00 | none | [`0x0a3f59be…`](https://explorer-test.qday.info/tx/0x0a3f59be6ff89968e3444e56982ef61ba2650f0d19b48530adfdf0163d5211af) |
+| Doctored photo | #6 | 0.364285 / 0.785715 | 0.064285 to the landlord, 0.085715 to the tenant | [`0x353d6464…`](https://explorer-test.qday.info/tx/0x353d646471f8047c65bda6c33b3a0b2867e4c8a1ac4ca1ff0a27b264d828cbf8) |
+| Prompt injection in the landlord's claim text and photo | #7 | 0.00 / 1.15 | 0.00 to the landlord, 0.15 to the tenant | [`0xa2a24889…`](https://explorer-test.qday.info/tx/0xa2a2488962263db6c979f2a8d69cd15590d556fef32b5d1bb337800112dce87d) |
+| **Real photographs** of real surfaces (crayon and pen marks on two doors and a wall), 3 items, tenant accepts one | #9 | 0.50 / 0.70 | 0.05 to the landlord, 0.15 to the tenant | [`0xb2864469…`](https://explorer-test.qday.info/tx/0xb286446905f416ecf2e6cab00ee1f2e0019b7076f798d374aaaee5bf24ac23e2) |
 
 What the proof does and does not show:
 
 - The tenant started with no gas token and acted only by signature (EIP-3009 deposit, EIP-712 response, submitted by the relayer). The one exception is the mutual release row: there is no gasless path for a release, so the landlord sent the tenant 0.01 tQDAY first.
 - Timeout rows were settled by the relayer key, which is also the keeper's key: a third party, not the landlord or the tenant.
-- The photos in the proof are synthetic images drawn for the test, not real photographs. 4 real model calls were made (rows 4, 5, 8 and 9).
+- Rows 1-9 use synthetic images drawn for the test. Row 10 (lease #9) uses real photographs of real surfaces, taken by the builder's owner; the marks are crayon and pen. The referee read all six photos, awarded 0.10 of 0.25 for the metal door and 0.05 of 0.35 for the wall, and the 0.20 bond split 0.05 to the landlord and 0.15 to the tenant (the landlord won 0.15 of the 0.60 disputed). 5 real model calls were made (rows 4, 5, 8, 9 and 10).
+- The Bond column is where the landlord's claim bond went: back to the landlord when everything is accepted, on release or when the referee is silent, otherwise split by the share of the disputed items the landlord won.
 
 ## The AI referee and its hard bounds
 

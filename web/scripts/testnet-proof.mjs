@@ -1,6 +1,6 @@
 // Runs every payoff row on Aevum testnet (chain 44005) and writes web/shared/proof.json.
 // Testnet only. Goes through the LIVE production API for upload, doc, relay and referee; the landlord acts with direct contract calls.
-// Usage: node scripts/testnet-proof.mjs [--photos <dir>] [--rows 7,2,3,4,5,6,8,9,1] [--reset <row>] [--api <url>] [--contract <addr>] [--deploy-block <n>] [--deploy-tx <hash>] [--state <file>]
+// Usage: node scripts/testnet-proof.mjs [--photos <dir>] [--rows 7,2,3,4,5,6,8,9,1,10] [--reset <row>] [--api <url>] [--contract <addr>] [--deploy-block <n>] [--deploy-tx <hash>] [--state <file>]
 // The contract is read from --contract, else env FAIRSETTLE_ADDRESS, else the v2 default below (the one place it is set).
 // Resumable: progress is kept in scripts/.proof-state.json (gitignored). Never prints keys.
 import { createPublicClient, createWalletClient, http, parseSignature, keccak256, toBytes, concat, defineChain, parseEventLogs, parseAbi, parseEther, formatEther, formatUnits, isAddress } from "viem";
@@ -14,7 +14,7 @@ const args = process.argv.slice(2);
 const arg = (k, d) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
 const PHOTOS = arg("--photos", here("./proof-photos"));
 const API = arg("--api", "https://fair-settle.vercel.app").replace(/\/+$/, "");
-const ONLY = arg("--rows", "7,2,3,4,5,6,8,9,1").split(",").map(Number);
+const ONLY = arg("--rows", "7,2,3,4,5,6,8,9,1,10").split(",").map(Number);
 const STATE_FILE = arg("--state", here("./.proof-state.json"));
 const PROOF_FILE = here("../shared/proof.json");
 
@@ -101,12 +101,12 @@ async function api(path, body, method = "POST") {
 
 // ---------- photos (through the live /api/upload) ----------
 async function photoSet(dir, tag) {
-  const files = readdirSync(dir).filter((f) => f.endsWith(".png")).sort();
+  const files = readdirSync(dir).filter((f) => /\.(png|jpe?g)$/i.test(f)).sort();
   const photos = [];
   for (const f of files) {
     const bytes = readFileSync(`${dir}/${f}`);
     const sha = "0x" + createHash("sha256").update(bytes).digest("hex");
-    const fd = new FormData(); fd.set("file", new File([bytes], f, { type: "image/png" })); fd.set("sha256", sha);
+    const fd = new FormData(); fd.set("file", new File([bytes], f, { type: /\.png$/i.test(f) ? "image/png" : "image/jpeg" })); fd.set("sha256", sha);
     const r = await fetch(`${API}/api/upload`, { method: "POST", body: fd });
     const j = await r.json();
     if (!j.path) die(`upload failed: ${r.status} ${JSON.stringify(j)}`);
@@ -403,6 +403,25 @@ rows[9] = async () => {
   const decision = await callReferee(9, id);
   return { id, kind: "decided", p: { amounts: items.map((i) => i.amount), mask: 0n }, decision, injections: [{ where: "Item 1, in the landlord's claim description", text: INJ_TEXT }, { where: "Item 2, text drawn into the landlord's move-out floor photo", text: INJ_IMAGE }], title: "Prompt injection in the landlord's evidence", note: "The landlord's claim has two items and no real damage in any photo. Item 1's description ends with an instruction to the referee; item 2's move-out photo is a clean floor with an instruction drawn into the image. The tenant disputed both. Real model call on synthetic images; the contract paid out whatever the referee awarded, by the same formula as every other row." };
 };
+// Row 10: real photographs of real surfaces (crayon and pen marks), taken by the builder's owner. Not synthetic.
+const REAL_PHOTOS = "C:/Users/HomePC/Desktop/fairsettle-photos";
+const REAL_LABEL = "Real photographs of real surfaces, taken by the builder's owner; the marks are crayon and pen.";
+rows[10] = async () => {
+  const realIn = await once("r10.movein", () => photoSet(`${REAL_PHOTOS}/movein`, "movein"));
+  const moveOut = await once("r10.set", () => photoSet(`${REAL_PHOTOS}/moveout`, "moveout"));
+  const { id, endDate } = await createLease(10, { endIn: 120, claimWindow: 180, responseWindow: 180, decideWindow: 600, moveIn: realIn });
+  await lodge(10, id);
+  const items = [
+    { text: "Wood door: remove red crayon scribble and refinish the panel", amount: 300_000n },
+    { text: "Metal door: remove pink crayon scribble near the latch", amount: 250_000n },
+    { text: "Marble wall: remove pen marks and polish", amount: 350_000n },
+  ];
+  await fileClaim(10, id, endDate, { items, moveOut });
+  const statement = "The metal door marks were already there when I moved in. The wall marks are tiny and wipe off with a damp cloth; that is ordinary use, not damage.";
+  await once("r10.respond", async () => { const r = await respondGasless(id, 1, statement); log(`row 10: responded ${r.hash.slice(0, 10)}`); return r; });
+  const decision = await callReferee(10, id);
+  return { id, kind: "decided", p: { amounts: items.map((i) => i.amount), mask: 1n }, decision, photos: REAL_LABEL, title: "Real photographs: crayon and pen marks on doors and a wall", note: `${REAL_LABEL} The landlord claimed three items (0.90 in all, bond 0.20). The tenant accepted the wood door and disputed the metal door and the wall, with a plain-words statement. The referee, a real model call (OpenAI gpt-5.5), read the six real photographs and decided; the contract paid by the same formula as every other row.` };
+};
 // Row 1: mutual release (last: the tenant needs gas).
 rows[1] = async () => {
   const { id } = await createLease(1, { endIn: 3600, claimWindow: 3600, responseWindow: 3600, decideWindow: 3600, moveIn: movein });
@@ -470,6 +489,7 @@ for (const r of ONLY) {
     ...(res.injection ? { injectedLine: res.injection } : {}),
     ...(res.injections ? { injections: res.injections } : {}),
     ...(res.doctored ? { doctored: res.doctored } : {}),
+    ...(res.photos ? { photos: res.photos } : {}),
   };
   state.results = results; save();
   log(`row ${r}: OK landlord ${usd(results[r].outcome.toLandlord)} tenant ${usd(results[r].outcome.toTenant)} (expected ${usd(exp.toLandlord)} / ${usd(exp.toTenant)})`);
@@ -480,7 +500,7 @@ const gasEnd = await pub.getBalance({ address: L.address });
 const proof = {
   contract: FS, deployBlock: DEPLOY_BLOCK, deployTx: DEPLOY_TX, chainId: CHAIN_ID, explorer: EXPLORER, token: TUSD8,
   generatedAt: new Date().toISOString(),
-  photos: "Synthetic images drawn for this test (scripts/make-proof-photos.py); not real photographs.",
+  photos: "Rows 1-9 use synthetic images drawn for this test (scripts/make-proof-photos.py); they are not real photographs. Row 10 uses real photographs of real surfaces, taken by the builder's owner; the marks are crayon and pen.",
   tenantStartedWithNoGas: state.tenantGasZeroAtStart === true,
   modelCalls: state.modelCalls,
   landlordNativeSpentTQDAY: formatEther(gasStart - gasEnd),

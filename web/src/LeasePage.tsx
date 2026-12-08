@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { isZero, type Lease } from "../shared/lease";
+import { bondSplit, disputedTotal, isZero, type Lease } from "../shared/lease";
 import type { Ev } from "./chain";
 import { FAIRSETTLE } from "./config";
 import { useLease, useLeaseEvents, useNow } from "./data";
@@ -100,7 +100,14 @@ export default function LeasePage({ id }: { id: bigint }) {
                   <SettleButton lease={lease} now={now} reload={reload} />
                 </>
               )}
-              {hasClaim && <p className="jmeta">Claim of <b className="num">{usd(lease.claimTotal)}</b> in {lease.amounts.length} item{lease.amounts.length === 1 ? "" : "s"}, with a bond of <b className="num">{usd(lease.bond)}</b>.</p>}
+              {hasClaim && <p className="jmeta">Claim of <b className="num">{usd(lease.claimTotal)}</b> in {lease.amounts.length} item{lease.amounts.length === 1 ? "" : "s"}.</p>}
+              {hasClaim && (
+                <p className="jmeta" data-testid="bond-line">
+                  {lease.bond > 0n
+                    ? <>Landlord's claim bond: <b className="num">{usd(lease.bond)}</b> tUSD8 (25% of the claim above 10% of the deposit). The landlord posted it with the claim and loses the share the referee rejects.</>
+                    : <>No claim bond: the claim is no more than 10% of the deposit.</>}
+                </p>
+              )}
               {s === "Settled" && !hasClaim && !ev("ReleaseProposed") && <p className="jmeta">The landlord filed no claim in the window.</p>}
             </Step>
 
@@ -130,6 +137,7 @@ export default function LeasePage({ id }: { id: bigint }) {
                 <div className="panel">
                   <div className="sum-line"><span>Paid to the landlord</span><b className="num">{usd(lease.paidLandlord)}</b></div>
                   <div className="sum-line back"><span>Paid to the tenant</span><b className="num">{usd(lease.paidTenant)}</b></div>
+                  {hasClaim && lease.bond > 0n && <p className="jmeta" data-testid="bond-split">{bondText(lease, events)}</p>}
                   <p className="hint" style={{ marginBottom: 0 }}>Total {usd(lease.paidLandlord + lease.paidTenant)} tUSD8: the deposit{lease.bond > 0n ? " plus the landlord's bond" : ""}.</p>
                 </div>
               )}
@@ -172,6 +180,13 @@ export default function LeasePage({ id }: { id: bigint }) {
       </div>
     </Shell>
   );
+}
+
+function bondText(lease: Lease, events: Ev[]) {
+  const dec = events.find((e) => e.name === "Decided");
+  const b = bondSplit(lease.bond, disputedTotal(lease), dec ? (dec.args.awards as bigint[]) : undefined);
+  if (b.kind === "split") return <>Bond: <b className="num">{usd(b.toLandlord)}</b> back to the landlord, <b className="num">{usd(b.toTenant)}</b> to the tenant, because the landlord won <b className="num">{usd(b.won)}</b> of the <b className="num">{usd(b.disputed)}</b> disputed.</>;
+  return <>Bond: <b className="num">{usd(lease.bond)}</b> returned to the landlord.</>;
 }
 
 const label = (e: Ev) =>
