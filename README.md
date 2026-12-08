@@ -2,7 +2,7 @@
 
 A rental deposit held by a contract with fixed rules, so the landlord can never sit on it and an AI referee can only split what is actually disputed.
 
-**[Live site](https://fair-settle.vercel.app)** · **[Proof page: the ten real outcomes](https://fair-settle.vercel.app/proof)** · **[Lease #9: real photos](https://fair-settle.vercel.app/lease/9)** · **[Contract on the explorer](https://explorer-test.qday.info/address/0x10c7ab0Ce49656Aa02B37C5F592166676ed63F0F)** · **[JUDGE.md](JUDGE.md)**
+**[Live site](https://fair-settle.vercel.app)** · **[Demo video (2:27)](https://youtu.be/2V14hUQfTE8)** · **[Proof page: the ten real outcomes](https://fair-settle.vercel.app/proof)** · **[Lease #9: real photos](https://fair-settle.vercel.app/lease/9)** · **[Contract on the explorer](https://explorer-test.qday.info/address/0x10c7ab0Ce49656Aa02B37C5F592166676ed63F0F)** · **[JUDGE.md](JUDGE.md)**
 
 ![Fair Settle landing page: lease #9 settling, 0.70 to the tenant and 0.50 to the landlord](docs/shots/landing-1440.png)
 

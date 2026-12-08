@@ -2,7 +2,7 @@
 
 Fair Settle holds a rental deposit in a contract with fixed rules; an AI referee decides only the disputed items and the contract bounds it. Live app: https://fair-settle.vercel.app. Everything is on Aevum testnet (chain 44005). Full write-up: [README.md](README.md).
 
-Fastest path: open [/proof](https://fair-settle.vercel.app/proof) (30 seconds), skim the criteria below, then open the [lease page](https://fair-settle.vercel.app/lease/4) for the prompt-injection case.
+Demo video (2:27): https://youtu.be/2V14hUQfTE8. Fastest path: open [/proof](https://fair-settle.vercel.app/proof) (30 seconds), skim the criteria below, then open the [lease page](https://fair-settle.vercel.app/lease/4) for the prompt-injection case.
 
 ## 1. UX
 
