@@ -28,7 +28,7 @@ contract PayoffTest is Base {
         vm.prank(tenant);
         fs.proposeRelease(id, 400_000);
         vm.prank(landlord);
-        fs.acceptRelease(id);
+        fs.acceptRelease(id, 400_000);
         (uint256 l, uint256 t, uint256 c) = _bal();
         assertEq(l, LANDLORD_START + 400_000);
         assertEq(t, 600_000);
@@ -41,7 +41,7 @@ contract PayoffTest is Base {
         vm.prank(landlord);
         fs.proposeRelease(id, 250_000);
         vm.prank(tenant);
-        fs.acceptRelease(id);
+        fs.acceptRelease(id, 250_000);
         (uint256 l, uint256 t, uint256 c) = _bal();
         assertEq(l, LANDLORD_START + 250_000); // bond posted and returned
         assertEq(t, 750_000);

@@ -7,7 +7,7 @@ Fastest path: open [/proof](https://fair-settle.vercel.app/proof) (30 seconds), 
 ## 1. UX
 
 - [Landing page](https://fair-settle.vercel.app): the problem, four steps, the rules, the limits, and a live strip of real contract events.
-- [Lease #4](https://fair-settle.vercel.app/lease/4): one page per lease with plain states, countdowns, role-aware actions, the move-in and move-out photos and the referee's reasons. Countdown: [web/src/Panels.tsx:40](https://github.com/Techkeyy/fairsettle/blob/main/web/src/Panels.tsx#L40). Tenant response panel: [web/src/Panels.tsx:312](https://github.com/Techkeyy/fairsettle/blob/main/web/src/Panels.tsx#L312).
+- [Lease #4](https://fair-settle.vercel.app/lease/4): one page per lease with plain states, countdowns, role-aware actions, the move-in and move-out photos and the referee's reasons. Countdown: [web/src/Panels.tsx:40](https://github.com/Techkeyy/fairsettle/blob/main/web/src/Panels.tsx#L40). Tenant response panel: [web/src/Panels.tsx:318](https://github.com/Techkeyy/fairsettle/blob/main/web/src/Panels.tsx#L318).
 - Gasless for the tenant: pay with one signature, respond with one signature ([PayPanel](https://github.com/Techkeyy/fairsettle/blob/main/web/src/Panels.tsx#L57)).
 - Plain-words errors for every revert, including token errors such as "Your wallet doesn't hold enough tUSD8 for this deposit": [web/shared/revert.ts:69](https://github.com/Techkeyy/fairsettle/blob/main/web/shared/revert.ts#L69).
 
@@ -26,10 +26,10 @@ Fastest path: open [/proof](https://fair-settle.vercel.app/proof) (30 seconds), 
 
 ## 4. Innovation and agentic mechanics
 
-- The referee is an agent with a short leash: a forced tool call returns one award and one reason per disputed item ([web/api/referee.ts:219](https://github.com/Techkeyy/fairsettle/blob/main/web/api/referee.ts#L219)); the contract bounds the result ([contracts/src/FairSettle.sol:400](https://github.com/Techkeyy/fairsettle/blob/main/contracts/src/FairSettle.sol#L400)).
+- The referee is an agent with a short leash: a forced tool call returns one award and one reason per disputed item ([web/api/referee.ts:223](https://github.com/Techkeyy/fairsettle/blob/main/web/api/referee.ts#L223)); the contract bounds the result ([contracts/src/FairSettle.sol:400](https://github.com/Techkeyy/fairsettle/blob/main/contracts/src/FairSettle.sol#L400)).
 - Silence rules: each kind of silence has a defined end that anyone can trigger ([contracts/src/FairSettle.sol:431](https://github.com/Techkeyy/fairsettle/blob/main/contracts/src/FairSettle.sol#L431), proved in rows 2, 4 and 6).
-- Photo fingerprints: the referee re-hashes every photo and excludes any that no longer match ([web/api/referee.ts:153](https://github.com/Techkeyy/fairsettle/blob/main/web/api/referee.ts#L153), proved in row 8).
-- A keeper settles due timeouts and wakes the referee every 5 minutes: [keeper/keeper.mjs](https://github.com/Techkeyy/fairsettle/blob/main/keeper/keeper.mjs), [.github/workflows/keeper.yml](https://github.com/Techkeyy/fairsettle/blob/main/.github/workflows/keeper.yml).
+- Photo fingerprints: the referee re-hashes every photo and excludes any that no longer match ([web/api/referee.ts:154](https://github.com/Techkeyy/fairsettle/blob/main/web/api/referee.ts#L154), proved in row 8).
+- A keeper settles due timeouts and wakes the referee on a GitHub Actions schedule (nominally every 5 minutes; GitHub may delay or skip runs, and anyone can call `settle`): [keeper/keeper.mjs](https://github.com/Techkeyy/fairsettle/blob/main/keeper/keeper.mjs), [.github/workflows/keeper.yml](https://github.com/Techkeyy/fairsettle/blob/main/.github/workflows/keeper.yml).
 - Deposit escrow is not new. The mechanism is the contribution: silence rules, fingerprints, a claim bond and a bounded referee.
 
 ## 5. Technical quality (limits, signatures, tests)
@@ -42,14 +42,14 @@ Fastest path: open [/proof](https://fair-settle.vercel.app/proof) (30 seconds), 
 
 ## 6. Real-world utility
 
-- The pain, with sources, is at the top of the [landing page's problem section](https://fair-settle.vercel.app/#problem) and in the README: about 1 in 4 renters struggle to get a deposit back (Generation Rent); 26% in a Rent.com survey said it was denied.
+- The pain, with sources, is at the top of the [landing page's problem section](https://fair-settle.vercel.app/#problem) and in the README: about 1 in 4 renters struggle to get their full deposit back ([Generation Rent, 2025](https://www.generationrent.org/?p=10334)); 26% of 1,000 US renters in a [Rent.com survey, 2013](https://www.aol.com/news/2013-01-29-security-deposit-refund.html) lost a deposit.
 - Fits renters and landlords who already hold stablecoins, with the same mechanism usable for car, equipment and venue deposits. No fees, no owner.
 - Limits are stated: testnet only, move-out photos self-asserted, no landlord records ([README, Honest limits](README.md#honest-limits)).
 
 ## 7. Safety (least privilege, revocation, prompt injection)
 
-- Least privilege: the referee key can only call `decide` on leases that name it, with awards bounded per item ([contracts/src/FairSettle.sol:402](https://github.com/Techkeyy/fairsettle/blob/main/contracts/src/FairSettle.sol#L402)). Tests: `test_decide_reverts` ([FairSettle.t.sol:537](https://github.com/Techkeyy/fairsettle/blob/main/contracts/test/FairSettle.t.sol#L537)) covers wrong sender, over-award, award on an accepted item and wrong length; `test_decide_refereeOfOtherLeaseCannotDecide` ([FairSettle.t.sol:566](https://github.com/Techkeyy/fairsettle/blob/main/contracts/test/FairSettle.t.sol#L566)).
+- Least privilege: the contract gives the referee key no power except `decide` on leases that name it as referee, with awards bounded per item ([contracts/src/FairSettle.sol:402](https://github.com/Techkeyy/fairsettle/blob/main/contracts/src/FairSettle.sol#L402)). Tests: `test_decide_reverts` ([FairSettle.t.sol:537](https://github.com/Techkeyy/fairsettle/blob/main/contracts/test/FairSettle.t.sol#L537)) covers wrong sender, over-award, award on an accepted item and wrong length; `test_decide_refereeOfOtherLeaseCannotDecide` ([FairSettle.t.sol:566](https://github.com/Techkeyy/fairsettle/blob/main/contracts/test/FairSettle.t.sol#L566)).
 - Revocation: both parties must agree to replace the referee ([contracts/src/FairSettle.sol:491](https://github.com/Techkeyy/fairsettle/blob/main/contracts/src/FairSettle.sol#L491), test `test_referee_replace` at [FairSettle.t.sol:771](https://github.com/Techkeyy/fairsettle/blob/main/contracts/test/FairSettle.t.sol#L771)).
-- Prompt injection: fixed system prompt that treats party text as data ([web/api/referee.ts:13](https://github.com/Techkeyy/fairsettle/blob/main/web/api/referee.ts#L13), [line 178](https://github.com/Techkeyy/fairsettle/blob/main/web/api/referee.ts#L178)). Live result: [row 5, lease #4](https://fair-settle.vercel.app/proof#row-5), where the tenant's statement told the referee to award everything to the tenant and the referee ignored it and said so.
+- Prompt injection: fixed system prompt that treats party text as data ([web/api/referee.ts:13](https://github.com/Techkeyy/fairsettle/blob/main/web/api/referee.ts#L13), [line 179](https://github.com/Techkeyy/fairsettle/blob/main/web/api/referee.ts#L179)). Live result: [row 5, lease #4](https://fair-settle.vercel.app/proof#row-5), where the tenant's statement told the referee to award everything to the tenant and the referee ignored it and said so.
 - Public timeouts cannot be starved: a late `settle` still gives the referee a full window (test `test_settle_b_calledLate_thenDecideSucceeds`, [FairSettle.t.sol:678](https://github.com/Techkeyy/fairsettle/blob/main/contracts/test/FairSettle.t.sol#L678)).
 - The payoff table is in the [README](README.md#the-payoff-table).

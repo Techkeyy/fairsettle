@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { isAddress, parseEventLogs, type Address } from "viem";
 import { fairSettleAbi } from "../shared/abi";
 import { eth } from "./chain";
+import type { Lease } from "../shared/lease";
 import { FAIRSETTLE, REFEREE } from "./config";
 import { useLeases, useNow } from "./data";
 import { Link, navigate } from "./router";
@@ -12,11 +13,12 @@ import { parseUsd, same, short, usd } from "./util";
 import { connect, hasWallet, useAccount, useAction } from "./wallet";
 
 export default function AppPage({ tab }: { tab: "leases" | "new" }) {
+  const me = useAccount();
   return (
     <main id="main" className="page">
       <div className="wrap">
         <p className="eyebrow">The app</p>
-        <h1>{tab === "new" ? "Start a lease" : "Your leases"}</h1>
+        <h1>{tab === "new" ? "Start a lease" : me ? "Your leases" : "All leases"}</h1>
         <nav className="tabs" aria-label="App sections">
           <Link to="/app" className="tab" aria-current={tab === "leases" ? "page" : undefined}>Your leases</Link>
           <Link to="/app?tab=new" className="tab" aria-current={tab === "new" ? "page" : undefined}>Start a lease</Link>
@@ -34,16 +36,57 @@ export default function AppPage({ tab }: { tab: "leases" | "new" }) {
 
 function ConnectBox({ why }: { why: string }) {
   const [err, setErr] = useState<string>();
+  if (!hasWallet()) {
+    return (
+      <div className="connect-box">
+        <h3>No wallet found</h3>
+        <p className="muted">{why}</p>
+        <p>Install a wallet to act (for example MetaMask, at metamask.io/download), then reload this page. You can still browse: every lease is readable without one.</p>
+        <p><Link to="/app">Browse all leases</Link></p>
+      </div>
+    );
+  }
   return (
     <div className="connect-box">
       <h3>Connect a wallet</h3>
       <p className="muted">{why}</p>
-      {!hasWallet() && <Notice kind="wait">No wallet found in this browser. Install a wallet extension such as MetaMask, then reload.</Notice>}
       <div className="btn-row" style={{ marginTop: 16 }}>
-        <button className="btn primary" disabled={!hasWallet()} onClick={() => connect().catch((e) => setErr(e.message))}>Connect wallet</button>
+        <button className="btn primary" onClick={() => connect().catch((e) => setErr(e.message))}>Connect wallet</button>
       </div>
       {err && <Notice kind="bad">{err}</Notice>}
     </div>
+  );
+}
+
+/** Read-only list of every lease on chain, for visitors without a wallet. */
+function AllLeases({ leases }: { leases: Lease[] }) {
+  const walletPresent = hasWallet();
+  if (leases.length === 0) return <div className="empty"><h3>No leases yet</h3><p>No leases exist on this network yet.</p></div>;
+  return (
+    <>
+      <p className="muted" style={{ maxWidth: "62ch" }}>
+        {walletPresent ? "These are all the leases on this network." : "No wallet found: install one to act. You can still browse. These are all the leases on this network, read from the chain."} Connecting a wallet lets you create a lease or act on one.
+      </p>
+      <ul className="lease-list">
+        {leases.map((l) => {
+          const settled = l.state === "Settled";
+          return (
+            <li key={l.id.toString()}>
+              <Link to={`/lease/${l.id}`} className="lease-row">
+                <span className="id">#{l.id.toString()}</span>
+                <span>
+                  <b className="num">{usd(l.deposit)} tUSD8</b>
+                  <br />
+                  <span className="muted small">{settled ? `Landlord got ${usd(l.paidLandlord)}, tenant got ${usd(l.paidTenant)}` : l.state === "Cancelled" ? "Cancelled before payment" : `Landlord ${short(l.landlord)}`}</span>
+                </span>
+                <span className="next">Open the lease</span>
+                <span className={`pill ${settled ? "settled" : ["Active", "Claimed", "Disputed", "Created"].includes(l.state) ? "live" : ""}`}>{l.state}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }
 
@@ -54,9 +97,9 @@ function MyLeases() {
   const { data, error, loading } = useLeases();
   const now = useNow();
   const mine = useMemo(() => (data ?? []).filter((l) => same(l.landlord, me) || same(l.tenant, me) || same(l.referee, me)), [data, me]);
-  if (!me) return <ConnectBox why="Connect the wallet you use as landlord, tenant or referee. Fair Settle lists the leases that name it. A tenant with a lease link can also open it without connecting." />;
   if (loading && !data) return <p className="loading"><span className="spin" aria-hidden="true" /> Reading leases from chain</p>;
   if (error && !data) return <Notice kind="bad">Could not read leases from the chain. {error}</Notice>;
+  if (!me) return <AllLeases leases={data ?? []} />;
   if (mine.length === 0) {
     return (
       <div className="empty">
@@ -186,7 +229,7 @@ function NewLease() {
     });
   }
 
-  if (!me) return <ConnectBox why="You become the landlord on the lease you create. Connect the wallet that should receive the settlement." />;
+  if (!me) return <ConnectBox why="You become the landlord on the lease you create, so creating one needs a wallet. Connect the one that should receive the settlement." />;
 
   const show = (k: keyof typeof errors) => touched && errors[k];
   const busy = created.status.phase === "wallet" || created.status.phase === "pending";

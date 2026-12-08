@@ -232,9 +232,10 @@ contract Handler is Test {
         if (!ok) return;
         FairSettle.LeaseView memory v = fs.getLease(id);
         vm.prank(landlordProposes ? v.landlord : v.tenant);
-        try fs.proposeRelease(id, amount % (v.deposit + 1)) {} catch {}
+        uint256 split = amount % (v.deposit + 1);
+        try fs.proposeRelease(id, split) {} catch {}
         vm.prank(landlordProposes ? v.tenant : v.landlord);
-        try fs.acceptRelease(id) {
+        try fs.acceptRelease(id, split) {
             _hit("release");
         } catch {}
     }
@@ -246,7 +247,7 @@ contract Handler is Test {
         vm.prank(v.landlord);
         try fs.proposeReferee(id, other) {} catch {}
         vm.prank(v.tenant);
-        try fs.acceptReferee(id) {
+        try fs.acceptReferee(id, other) {
             _hit("swapReferee");
         } catch {}
     }

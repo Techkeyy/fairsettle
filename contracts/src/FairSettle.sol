@@ -26,7 +26,7 @@ interface IERC3009 {
 /// @notice Rental security deposits held by fixed rules. The landlord can never withdraw on their own:
 ///         the undisputed part returns at once, a named referee may only split the disputed items
 ///         between the two parties, and every silence has a defined outcome that anyone can trigger.
-/// @dev Rules are in director.md ("Mechanism"). No owner, no pause, no fees, no upgrade path.
+/// @dev The rules are in README.md. No owner, no pause, no fees, no upgrade path.
 ///      Money invariant per lease: total paid out = deposit + bond.
 contract FairSettle is EIP712, ReentrancyGuard {
     using SafeERC20 for IERC20;
@@ -200,6 +200,8 @@ contract FairSettle is EIP712, ReentrancyGuard {
     error SignatureExpired();
     error BadSignature();
     error NoProposal();
+    /// @dev The pending proposal is not the one the caller meant to accept (it was replaced).
+    error ProposalChanged();
     error NotCounterparty();
 
     constructor(IERC20 token_) EIP712("FairSettle", "1") {
@@ -471,13 +473,15 @@ contract FairSettle is EIP712, ReentrancyGuard {
         emit ReleaseProposed(id, msg.sender, toLandlord);
     }
 
-    function acceptRelease(uint256 id) external nonReentrant {
+    /// @param toLandlord The split the caller saw; must equal the pending proposal, so a proposal
+    ///        swapped in just before this call cannot be accepted by surprise.
+    function acceptRelease(uint256 id, uint256 toLandlord) external nonReentrant {
         Lease storage L = _lease(id);
         if (msg.sender != L.landlord && msg.sender != L.tenant) revert NotParty();
         if (L.state != State.Active && L.state != State.Claimed) revert WrongState();
         if (L.releaseProposer == address(0)) revert NoProposal();
         if (L.releaseProposer == msg.sender) revert NotCounterparty();
-        uint256 toLandlord = L.releaseToLandlord;
+        if (L.releaseToLandlord != toLandlord) revert ProposalChanged();
         L.state = State.Settled;
         delete L.releaseProposer;
         delete L.releaseToLandlord;
@@ -499,13 +503,15 @@ contract FairSettle is EIP712, ReentrancyGuard {
         emit RefereeProposed(id, msg.sender, newReferee);
     }
 
-    function acceptReferee(uint256 id) external {
+    /// @param newReferee The referee the caller saw; must equal the pending proposal.
+    function acceptReferee(uint256 id, address newReferee) external {
         Lease storage L = _lease(id);
         if (msg.sender != L.landlord && msg.sender != L.tenant) revert NotParty();
         _requireOpen(L);
         if (L.refereeProposer == address(0)) revert NoProposal();
         if (L.refereeProposer == msg.sender) revert NotCounterparty();
-        L.referee = L.proposedReferee;
+        if (L.proposedReferee != newReferee) revert ProposalChanged();
+        L.referee = newReferee;
         delete L.refereeProposer;
         delete L.proposedReferee;
         emit RefereeChanged(id, L.referee);

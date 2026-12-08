@@ -36,8 +36,9 @@ export function SectionLink({ id, children, className }: { id: string; children:
 export function WalletChip() {
   const account = useAccount();
   if (account) return <span className="wallet-chip" title={account}>{short(account, 6, 4)}</span>;
+  if (!hasWallet()) return <span className="muted small" title="No wallet found in this browser. Install a wallet to act; you can still browse.">Browse only</span>;
   return (
-    <button className="btn small quiet" onClick={() => connect().catch(() => {})} disabled={!hasWallet()} title={hasWallet() ? undefined : "No wallet found in this browser"}>
+    <button className="btn small quiet" onClick={() => connect().catch(() => {})}>
       Connect wallet
     </button>
   );

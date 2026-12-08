@@ -720,18 +720,18 @@ contract FairSettleUnitTest is Base {
         fs.proposeRelease(id, D + 1);
         vm.prank(landlord);
         vm.expectRevert(FairSettle.NoProposal.selector);
-        fs.acceptRelease(id);
+        fs.acceptRelease(id, 250_000);
 
         vm.prank(landlord);
         fs.proposeRelease(id, 250_000);
         vm.prank(landlord);
         vm.expectRevert(FairSettle.NotCounterparty.selector); // cannot accept your own proposal
-        fs.acceptRelease(id);
+        fs.acceptRelease(id, 250_000);
         vm.prank(stranger);
         vm.expectRevert(FairSettle.NotParty.selector);
-        fs.acceptRelease(id);
+        fs.acceptRelease(id, 250_000);
         vm.prank(tenant);
-        fs.acceptRelease(id);
+        fs.acceptRelease(id, 250_000);
         assertEq(tok.balanceOf(landlord), LANDLORD_START + 250_000);
         assertEq(tok.balanceOf(tenant), 750_000);
         assertEq(tok.balanceOf(address(fs)), 0);
@@ -746,13 +746,13 @@ contract FairSettleUnitTest is Base {
         vm.prank(landlord);
         fs.proposeRelease(id, 0);
         vm.prank(tenant);
-        fs.acceptRelease(id);
+        fs.acceptRelease(id, 0);
         vm.prank(landlord);
         vm.expectRevert(FairSettle.WrongState.selector);
         fs.proposeRelease(id, 0);
         vm.prank(tenant);
         vm.expectRevert(FairSettle.WrongState.selector);
-        fs.acceptRelease(id);
+        fs.acceptRelease(id, 0);
     }
 
     function test_release_proposalBeforeClaimIsCleared() public {
@@ -763,10 +763,43 @@ contract FairSettleUnitTest is Base {
         _claim(id, _a1(5));
         vm.prank(landlord);
         vm.expectRevert(FairSettle.NoProposal.selector);
-        fs.acceptRelease(id);
+        fs.acceptRelease(id, D);
+    }
+
+    function test_release_swappedProposalRevertsOldAccept() public {
+        uint256 id = _active();
+        vm.prank(landlord);
+        fs.proposeRelease(id, 100_000);
+        vm.prank(landlord); // landlord swaps in a worse split before the tenant's accept lands
+        fs.proposeRelease(id, 900_000);
+        vm.prank(tenant);
+        vm.expectRevert(FairSettle.ProposalChanged.selector);
+        fs.acceptRelease(id, 100_000);
+        assertEq(uint8(fs.getLease(id).state), uint8(FairSettle.State.Active));
+        vm.prank(tenant);
+        fs.acceptRelease(id, 900_000); // matching the stored proposal works
+        assertEq(tok.balanceOf(landlord), LANDLORD_START + 900_000);
+        assertEq(tok.balanceOf(tenant), 100_000);
     }
 
     // ---------------------------------------------------------------- referee replacement
+
+    function test_referee_swappedProposalRevertsOldAccept() public {
+        uint256 id = _disputedLocal();
+        address good = makeAddr("good referee");
+        address bad = makeAddr("bad referee");
+        vm.prank(landlord);
+        fs.proposeReferee(id, good);
+        vm.prank(landlord); // landlord swaps the referee before the tenant's accept lands
+        fs.proposeReferee(id, bad);
+        vm.prank(tenant);
+        vm.expectRevert(FairSettle.ProposalChanged.selector);
+        fs.acceptReferee(id, good);
+        assertEq(fs.getLease(id).referee, referee);
+        vm.prank(tenant);
+        fs.acceptReferee(id, bad); // matching the stored proposal works
+        assertEq(fs.getLease(id).referee, bad);
+    }
 
     function test_referee_replace() public {
         uint256 id = _disputedLocal();
@@ -782,16 +815,16 @@ contract FairSettleUnitTest is Base {
         fs.proposeReferee(id, tenant);
         vm.prank(tenant);
         vm.expectRevert(FairSettle.NoProposal.selector);
-        fs.acceptReferee(id);
+        fs.acceptReferee(id, fresh);
 
         vm.prank(landlord);
         fs.proposeReferee(id, fresh);
         vm.prank(landlord);
         vm.expectRevert(FairSettle.NotCounterparty.selector);
-        fs.acceptReferee(id);
+        fs.acceptReferee(id, fresh);
         assertEq(fs.getLease(id).referee, referee); // the old referee keeps power until both agree
         vm.prank(tenant);
-        fs.acceptReferee(id);
+        fs.acceptReferee(id, fresh);
         assertEq(fs.getLease(id).referee, fresh);
 
         vm.prank(referee);

@@ -4,7 +4,7 @@
 
 **[Live app](https://fair-settle.vercel.app)** · **[Proof: every payoff row on testnet](https://fair-settle.vercel.app/proof)** · [JUDGE.md: a 3-minute path](JUDGE.md) · [Contract on the explorer](https://explorer-test.qday.info/address/0xd208e9Ae1a9f48b35E393d6713910b0653DFBC71)
 
-Fair Settle holds a rental security deposit in a contract with fixed rules, so the landlord can never sit on it. What nobody disputes comes back at once. An AI referee decides only the disputed items, before a deadline, and the contract lets that referee do nothing else. It is for landlords and tenants who already hold stablecoins: coliving and nomad rentals, and landlords in dollarised rental markets. The same mechanism fits car, equipment and venue deposits.
+Fair Settle holds a rental security deposit in a contract with fixed rules, so the landlord can never sit on it. What nobody disputes comes back at once. An AI referee decides only the disputed items, before a deadline, and the contract gives its key no power beyond that. It is for landlords and tenants who already hold stablecoins: coliving and nomad rentals, and landlords in dollarised rental markets. The same mechanism fits car, equipment and venue deposits.
 
 Built for the QDay Aevum Builder Challenge. Runs on Aevum testnet (chain 44005) with testnet tUSD8. Nothing here holds real money.
 
@@ -14,11 +14,11 @@ Deposits are the most common rental dispute, and the people holding the money ar
 
 | Fact | Source |
 | --- | --- |
-| About 1 in 4 renters struggle to get their deposit back. | Generation Rent |
-| 26% of renters in a survey said their deposit was denied. | Rent.com survey |
-| UK landlords must protect a deposit in an approved scheme. The idea is old; the scheme is a middleman. | Tenancy deposit protection |
+| About 1 in 4 renters struggle to get their full deposit back (2025). | [Generation Rent](https://www.generationrent.org/?p=10334) |
+| 26% of 1,000 US renters surveyed said they lost a deposit (2013). | [Rent.com survey](https://www.aol.com/news/2013-01-29-security-deposit-refund.html) |
+| UK landlords must protect a deposit in an approved scheme. The idea is old; the scheme is a middleman. | UK tenancy deposit protection rules |
 
-Deposit escrow itself is not new: there are many prior repos and products (for example Rentible and FairNest). The point here is the mechanism: silence rules that give every kind of silence a defined end, photo fingerprints, a claim bond, and a referee bounded by the contract.
+Deposit escrow itself is not new: there are many prior repos and products (for example [FairNest](https://github.com/LSUDOKO/FairNest)). The point here is the mechanism: silence rules that give every kind of silence a defined end, photo fingerprints, a claim bond, and a referee bounded by the contract.
 
 ## How it works
 
@@ -100,7 +100,7 @@ The referee is OpenAI gpt-5.5, called by `/api/referee` with a fixed system prom
 ## Safety and revocation
 
 - **Replace the referee.** Either party can propose a new referee; the other must accept (`proposeReferee`, `acceptReferee`). One side alone cannot, and it works until the lease settles.
-- **Every timeout is public.** When a deadline passes, anyone can call `settle`. The keeper does it every 5 minutes, and the app has a button for it.
+- **Every timeout is public.** When a deadline passes, anyone can call `settle`. The keeper tries on a GitHub Actions schedule (nominally every 5 minutes, but GitHub may delay or skip scheduled runs), and the app has a button for it.
 - **No owner, no pause, no fees.** There is no admin function on the contract and nothing that can move a deposit except the rules above.
 - **Relayer rails** (`web/api/relay.ts`). It forwards only two calls on our contract (`lodge`, `respondWithSig`), reads the lease first and requires the right state, caps signature windows at one hour, simulates before sending so a bad signature costs nothing, and rate-limits per IP and per lease. It pays gas only and cannot change what a signature authorizes.
 - **Signature binding.** The deposit signature's nonce is the hash of chain id, contract, lease id and every term including the move-in photo root. Change any term and the signature fails. The response signature covers the lease, the accept mask, the note hash and a deadline.
@@ -118,13 +118,13 @@ Contract `0xd208e9Ae1a9f48b35E393d6713910b0653DFBC71` on Aevum testnet, deployed
 | Relay | `web/api/relay.ts` | Vercel function. Submits the tenant's signed deposit and response. |
 | Referee | `web/api/referee.ts` | Vercel function. Verifies photos, calls the model, signs `decide`. |
 | Photos and documents | `web/api/upload.ts`, `doc.ts`, `get.ts`, `file.ts` | Vercel Blob storage and retrieval of photo sets and claim documents. |
-| Keeper | `keeper/keeper.mjs`, `.github/workflows/keeper.yml` | GitHub Actions cron every 5 minutes. Settles due timeouts and wakes the referee. |
+| Keeper | `keeper/keeper.mjs`, `.github/workflows/keeper.yml` | GitHub Actions cron, nominally every 5 minutes (GitHub may delay or skip runs). Settles due timeouts and wakes the referee. |
 
 | Address | Role |
 | --- | --- |
 | `0xd208e9Ae1a9f48b35E393d6713910b0653DFBC71` | FairSettle |
 | `0x456569838f1d43009A91ebA4263147Afd7233483` | tUSD8 (6 decimals, EIP-2612 and EIP-3009) |
-| `0xB42F57E0998a798D8c44c0c2c3A46e5b65323737` | Referee service key (gas only; can only call `decide` on leases that name it) |
+| `0xB42F57E0998a798D8c44c0c2c3A46e5b65323737` | Referee service key (gas only; the contract gives this key no power except `decide` on leases that name it as referee) |
 | `0xab59Ee24C97591F3E1a5362413D48790959D612D` | Relayer and keeper (gas only; submits tenant signatures, calls `settle`) |
 
 ## Run it yourself
@@ -163,6 +163,7 @@ Environment variables (`web/.env.example`):
 | `RELAYER_PRIVATE_KEY` | API | Gas-only key that submits tenant signatures |
 | `REFEREE_PRIVATE_KEY` | API | Gas-only key named as referee on leases |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | API | Model key and model (default `gpt-5.5`) |
+| `REFEREE_DAILY_CAP` | API | Global cap on real model calls per UTC day (default 40). Counted in the store under `meta/referee-calls-<date>.json`. Over the cap the referee service answers that it has reached today's limit, makes no model call, and the lease still settles by the public timeout |
 | `BLOB_READ_WRITE_TOKEN` | API | Vercel Blob token for photos, sets, documents and decisions |
 | `TRUSTED_IP_HEADER`, `PUBLIC_BASE_URL` | API | Rate-limit IP header; local photo-link origin |
 
@@ -176,6 +177,9 @@ Without an OpenAI key the referee cannot run. `web/scripts/fake-openai.mjs` is a
 - **No landlord records.** A fresh landlord address has no history to look up.
 - **Rate limits are per function instance.** On Vercel they slow abuse down but do not bound it. The real rails are simulate-before-send and the on-chain state checks.
 - **The release path is not gasless.** A mutual release is a normal transaction by each side, so the tenant needs gas for it.
+- **Evidence is stored publicly.** Photos, claim documents and tenant statements are stored publicly, addressed by hash. Photo names and capture times are metadata that is not fingerprinted (only the photo bytes are), so the referee treats them as hints.
+- **The keeper is best effort.** It is a GitHub Actions cron, and GitHub may delay or skip scheduled runs. Anyone can call `settle`, so a late keeper delays a settlement but cannot block it.
+- **The referee has a daily cost cap.** At most `REFEREE_DAILY_CAP` real model calls a day (default 40) across all leases. After that the referee does not run and disputed leases settle by the public timeout. The counter is not atomic, so it is a cost guard rather than an exact count.
 - **Explorer source verification is broken** for Aevum testnet. The deployed source is [`FairSettle.sol` at commit 7d1d454](https://github.com/Techkeyy/fairsettle/blob/7d1d4543aa4d343f6af6a5c4035a4c599fc2514a/contracts/src/FairSettle.sol), built with the settings in `contracts/foundry.toml`.
 - **Token risk.** tUSD8 is USDC-style. If the token ever blocked an address, transfers to it would revert and that lease would be stuck.
 - **Not the first deposit escrow.** See the problem section.

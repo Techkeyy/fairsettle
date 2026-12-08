@@ -58,6 +58,11 @@ export const fairSettleAbi = [
         "name": "id",
         "type": "uint256",
         "internalType": "uint256"
+      },
+      {
+        "name": "newReferee",
+        "type": "address",
+        "internalType": "address"
       }
     ],
     "outputs": [],
@@ -69,6 +74,11 @@ export const fairSettleAbi = [
     "inputs": [
       {
         "name": "id",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "toLandlord",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -1113,6 +1123,11 @@ export const fairSettleAbi = [
   {
     "type": "error",
     "name": "OverDeposit",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "ProposalChanged",
     "inputs": []
   },
   {

@@ -395,7 +395,7 @@ rows[1] = async () => {
     await pub.waitForTransactionReceipt({ hash });
     return { hash, block: Number((await pub.getTransactionReceipt({ hash })).blockNumber) };
   });
-  await once("r1.accept", () => send(wallet(T), FS, fairSettleAbi, "acceptRelease", [BigInt(id)]));
+  await once("r1.accept", () => send(wallet(T), FS, fairSettleAbi, "acceptRelease", [BigInt(id), release]));
   return { id, kind: "release", p: { release }, gas, title: "Mutual release", note: "There is no gasless path for a release, so this is the one row where the tenant sent a transaction itself: the landlord sent the tenant 0.01 tQDAY just before. The landlord proposed 0.20 to itself, the tenant accepted, and the contract paid 0.20 to the landlord and 0.80 to the tenant." };
 };
 

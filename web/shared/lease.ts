@@ -79,5 +79,5 @@ export function toLease(id: bigint, r: any): Lease {
 
 export const acceptedTotal = (l: Lease) => l.amounts.reduce((a, b, i) => (((l.acceptMask >> BigInt(i)) & 1n) === 1n ? a + b : a), 0n);
 export const disputedTotal = (l: Lease) => l.claimTotal - acceptedTotal(l);
-/** Bond rule from director.md: 25% of the claim above 10% of the deposit. */
+/** Bond rule: 25% of the claim above 10% of the deposit. */
 export const bondFor = (deposit: bigint, claim: bigint) => (claim > deposit / 10n ? ((claim - deposit / 10n) * 25n) / 100n : 0n);

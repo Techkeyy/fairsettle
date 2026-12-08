@@ -7,7 +7,7 @@ import { usd, windowText } from "./util";
 
 type Seg = { key: "back" | "acc" | "toL" | "toT"; amount: bigint; title: string; sub: string; tx?: Hex };
 
-type Model = { total: bigint; segs: Seg[]; rules: string[]; real: boolean; leaseId?: bigint };
+type Model = { total: bigint; segs: Seg[]; rules: string[]; real: boolean; short?: boolean; leaseId?: bigint };
 
 // Illustration used until a lease has settled by referee decision. Every number adds up: 600 + 100 + 225 + 150 = 1,075.
 const EXAMPLE: Model = {
@@ -44,6 +44,7 @@ function build(l: Lease, x: { resp?: Hex; dec?: Hex; won: bigint; back: bigint; 
   const bondL = toL - won;
   return {
     real: true,
+    short: Math.min(l.claimWindow, l.responseWindow, l.decideWindow) < 86400,
     leaseId: l.id,
     total: l.deposit + l.bond,
     segs: [
@@ -145,6 +146,7 @@ export default function Settlement({ feed, feedLoading, feedError }: { feed?: Ev
           <span key={r}>{r}</span>
         ))}
       </div>
+      {real && m.short && <p className="settle-note"><b>Demo timings.</b> This lease uses windows of minutes so it can be watched. Real leases use days (the "Real timing" preset in the app).</p>}
       <p className="settle-note">
         {real
           ? `Total ${usd(m.total)} tUSD8: the deposit plus the landlord's claim bond. Each segment lights up in the order the money moved.`

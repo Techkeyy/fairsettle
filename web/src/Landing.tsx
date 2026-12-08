@@ -44,7 +44,7 @@ function Hero() {
             The landlord can't sit on your <em>deposit.</em>
           </h1>
           <p className="lede">
-            A contract holds the deposit under fixed rules. What nobody disputes comes back at once. An AI referee decides only the disputed items, before a deadline, and the contract lets it do nothing else.
+            A contract holds the deposit under fixed rules. What nobody disputes comes back at once. An AI referee decides only the disputed items, before a deadline, and the contract gives its key no other power.
           </p>
           <div className="cta-row">
             <Link to="/app" className="btn primary">Open the app</Link>
@@ -109,11 +109,12 @@ function Problem() {
         <p className="eyebrow">The problem</p>
         <h2 id="problem-h" className="problem-line" style={{ maxWidth: "20ch" }}>Landlords go silent, claim vaguely, or keep it all.</h2>
         <div className="facts">
-          <div className="fact"><div className="big num">1 in 4</div><p>renters struggle to get their deposit back.</p><p className="src">Generation Rent</p></div>
-          <div className="fact"><div className="big num">26%</div><p>of renters in a survey said their deposit was denied.</p><p className="src">Rent.com survey</p></div>
-          <div className="fact"><div className="big">By law</div><p>UK landlords must protect a deposit in an approved scheme. The idea is old; the scheme is a middleman.</p><p className="src">Tenancy deposit protection</p></div>
+          <div className="fact"><div className="big num">1 in 4</div><p>renters struggle to get their deposit back.</p><p className="src"><a href="https://www.generationrent.org/?p=10334" target="_blank" rel="noreferrer">Generation Rent, 2025</a></p></div>
+          <div className="fact"><div className="big num">26%</div><p>of 1,000 US renters surveyed said they lost a deposit.</p><p className="src"><a href="https://www.aol.com/news/2013-01-29-security-deposit-refund.html" target="_blank" rel="noreferrer">Rent.com survey, 2013</a></p></div>
+          <div className="fact"><div className="big">By law</div><p>UK landlords must protect a deposit in an approved scheme. The idea is old; the scheme is a middleman.</p><p className="src">UK tenancy deposit protection rules</p></div>
         </div>
         <p className="answer">Fair Settle puts the rules in a contract: nobody has to be trusted to be fair, and every silence has an end.</p>
+        <p className="muted small">Prior work exists, for example <a href="https://github.com/LSUDOKO/FairNest" target="_blank" rel="noreferrer">FairNest</a>. The mechanism here is the point.</p>
       </div>
     </section>
   );
@@ -182,7 +183,7 @@ function Rules() {
 
 function Safety() {
   const items = [
-    ["The referee can only split the disputed items.", "Its key can call one function, decide. It can send money only to the landlord and the tenant, never above an item's amount, never on an item the tenant accepted."],
+    ["The referee can only split the disputed items.", "The contract gives this key no power except decide on leases that name it as referee. Money can go only to the landlord and the tenant, never above an item's amount, never on an item the tenant accepted."],
     ["Prompt injection cannot move money elsewhere.", "If a claim or a photo tells the referee to award more, the worst case is a wrong award inside the disputed items. The contract bounds the rest."],
     ["Both parties can replace the referee.", "If both agree, a different referee takes over before the lease settles. One side alone cannot."],
     ["Every timeout is public.", "When a deadline passes, anyone can press settle. The tenant does not have to chase the landlord or the referee."],
@@ -229,6 +230,10 @@ function Limits() {
         <h2 id="limits-h">Honest limits.</h2>
         <ul className="limit-list">
           <li><b>Move-out photos are self-asserted.</b> Each side uploads its own. A fingerprint proves a photo was not changed later, not that it was taken at the flat. Capture time is a hint from the device.</li>
+          <li><b>Evidence is stored publicly.</b> Photos, claim documents and tenant statements are stored publicly and addressed by hash. Photo names and capture times are not fingerprinted (only the photo bytes are), so the referee treats them as hints.</li>
+          <li><b>The keeper can be late.</b> Timeouts are settled by a GitHub Actions cron, and GitHub may delay or skip scheduled runs. Anyone can call <code>settle</code> themselves, and the app has a button for it.</li>
+          <li><b>Releasing early is not gasless.</b> A mutual release is a normal transaction by each side, so the tenant needs gas for it.</li>
+          <li><b>Demo timings are short.</b> Demo leases here use windows of minutes so a settlement can be watched. Real leases use days (the "Real timing" preset in the app).</li>
           <li><b>Testnet only.</b> Nothing here holds real money.</li>
           <li><b>No landlord records yet.</b> A fresh landlord address has no history to look up.</li>
           <li><b>The referee is an AI.</b> It can be wrong inside the disputed items. That is the whole of its power, and both sides can replace it.</li>

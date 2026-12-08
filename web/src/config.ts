@@ -11,7 +11,7 @@ export const EXPLORER = env.VITE_EXPLORER_URL !== undefined ? pick(env.VITE_EXPL
 export const chain = makeChain(CHAIN_ID, RPC_URL, EXPLORER);
 
 const addr = pick(env.VITE_FAIRSETTLE_ADDRESS);
-/** Undefined until the director deploys the contract. The app then shows a "not deployed yet" state. */
+/** Undefined until the contract address is set. The app then shows a "not deployed yet" state. */
 export const FAIRSETTLE: Address | undefined = addr && isAddress(addr) ? (addr as Address) : undefined;
 export const DEPLOY_BLOCK = BigInt(pick(env.VITE_DEPLOY_BLOCK) ?? "0");
 const ref = pick(env.VITE_REFEREE_ADDRESS);

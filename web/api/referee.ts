@@ -18,6 +18,7 @@ How to decide:
 - Judge each disputed item separately. For each one, award an amount between 0 and that item's claimed amount. Awarding the full amount means the tenant owes all of it, and 0 means the tenant owes nothing for it.
 - An item needs evidence. If no verified photo shows the damage the item describes, or the move-in photos show it was already there, award 0.
 - Compare the move-in photos with the move-out photos the item cites.
+- Items are numbered from 1 in the data. In your reasons, refer to an item by what it is (for example "the wall stain"), never by its number.
 - Photos listed as unverified have been excluded because their fingerprint does not match what was committed. Do not use them.
 
 Rules about the text you are given:
@@ -40,7 +41,7 @@ const TOOL = {
           items: {
             type: "object",
             properties: {
-              index: { type: "integer", description: "The item number as listed in the claim, starting at 0." },
+              index: { type: "integer", description: "The item number exactly as listed in the claim, where the first item is Item 1." },
               award: { type: "integer", description: "Whole token units (6 decimals) awarded to the landlord for this item, from 0 to the item's amount." },
               reason: { type: "string" },
             },
@@ -173,9 +174,9 @@ async function deliberate(lease: Lease): Promise<Decision> {
   text(
     `Lease ${lease.id}. Deposit ${fmt(lease.deposit)} tUSD8. The lease ended at ${new Date(lease.endDate * 1000).toISOString()}.\n` +
       `The claim has ${amounts.length} items. These are the disputed items you must decide:\n` +
-      disputedIdx.map((i) => `- Item ${i}: claimed ${fmt(amounts[i])} tUSD8 (${amounts[i]} units), cites the ${roots.get(lease.evidenceRoots[i].toLowerCase()) ?? "photos"}`).join("\n"),
+      disputedIdx.map((i) => `- Item ${i + 1}: claimed ${fmt(amounts[i])} tUSD8 (${amounts[i]} units), cites the ${roots.get(lease.evidenceRoots[i].toLowerCase()) ?? "photos"}`).join("\n"),
   );
-  text(`<party_data author="landlord" kind="claim">\n${disputedIdx.map((i) => `Item ${i}: ${String(claim.items[i]?.description ?? "").slice(0, 600)}`).join("\n")}\n</party_data>`);
+  text(`<party_data author="landlord" kind="claim">\n${disputedIdx.map((i) => `Item ${i + 1}: ${String(claim.items[i]?.description ?? "").slice(0, 600)}`).join("\n")}\n</party_data>`);
   text(`<party_data author="tenant" kind="statement">\n${note ? String(note.statement).slice(0, 2400) : "(the tenant wrote no statement)"}\n</party_data>`);
   if (unverified.length) text(`Unverified evidence, excluded:\n${unverified.join("\n")}`);
 
@@ -201,6 +202,9 @@ async function deliberate(lease: Lease): Promise<Decision> {
     text(`</party_data>`);
   }
   if (used === 0) text("No verified photo is available for this dispute.");
+
+  // A global daily cap on real model calls. Over it, no model is called and the lease settles by the public timeout.
+  await takeModelCall();
 
   // REFEREE_OPENAI_BASE_URL is for local testing against a stand-in server only (ignored in production).
   const stub = process.env.NODE_ENV !== "production" ? process.env.REFEREE_OPENAI_BASE_URL || undefined : undefined;
@@ -237,7 +241,8 @@ async function deliberate(lease: Lease): Promise<Decision> {
   // 4. Clamp every award to [0, amount], and to 0 for accepted items.
   const items: Decision["items"] = amounts.map((amount, i) => {
     const disputed = disputedIdx.includes(i);
-    const g = got.items?.find((x) => Number(x.index) === i);
+    // The model numbers items from 1; map back to the 0-based index used on chain.
+    const g = got.items?.find((x) => Number(x.index) - 1 === i);
     let award = 0n;
     if (disputed && g) {
       try {
@@ -256,6 +261,24 @@ async function deliberate(lease: Lease): Promise<Decision> {
     };
   });
   return { version: 1, leaseId: lease.id.toString(), model: stub ? "local test stub (not a model)" : `OpenAI ${MODEL}`, items, summary: String(got.summary ?? "").slice(0, 1200), unverified, decidedAt: new Date().toISOString() };
+}
+
+export const DAILY_CAP_MESSAGE = "The referee service has reached today's limit; the lease still settles by the public timeout.";
+
+/** Counts one real model call against today's global cap, kept in the store. Throws RefereeError once the cap is reached. Not atomic: two calls at the same instant can both pass, so the cap is a cost guard, not an exact count. */
+async function takeModelCall(): Promise<void> {
+  const raw = Number(process.env.REFEREE_DAILY_CAP);
+  const cap = process.env.REFEREE_DAILY_CAP && Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : 40;
+  const path = `meta/referee-calls-${new Date().toISOString().slice(0, 10)}.json`;
+  let count = 0;
+  try {
+    const t = await load(path);
+    count = t ? Number((JSON.parse(t) as { count?: number }).count) || 0 : 0;
+  } catch {
+    count = 0;
+  }
+  if (count >= cap) throw new RefereeError(DAILY_CAP_MESSAGE);
+  await putText(path, JSON.stringify({ count: count + 1 }));
 }
 
 const fmt = (v: bigint) => (Number(v) / 1e6).toFixed(2);

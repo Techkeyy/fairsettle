@@ -12,7 +12,7 @@ import { prepare, rootFor, uploadSet, MAX_PHOTOS, type Prepared } from "./photos
 import { Progress } from "./AppPage";
 import { claimDeadline, type Role } from "./roles";
 import { Notice } from "./ui";
-import { nowSec, parseUsd, same, short, span, usd } from "./util";
+import { nowSec, parseUsd, same, short, span, usd, windowText } from "./util";
 import { connect, useAction, WalletError } from "./wallet";
 
 // ---------- shared plumbing ----------
@@ -109,9 +109,15 @@ export function PayPanel({ lease, role, reload }: { lease: Lease; role: Role; re
     );
   }
   const short$ = bal !== undefined && bal < lease.deposit;
+  const minWin = Math.min(lease.claimWindow, lease.responseWindow, lease.decideWindow);
   return (
     <div className="panel action">
       <h4>Pay the deposit: {usd(lease.deposit)} tUSD8</h4>
+      {minWin < 86400 && (
+        <Notice kind="wait">
+          These deadlines are minutes, not days: after the lease ends the landlord has {windowText(lease.claimWindow)} to claim, and you must respond within {windowText(lease.responseWindow)} of a claim or every item goes to the referee. Real leases use days; this looks like a demo lease.
+        </Notice>
+      )}
       <p className="muted">One signature accepts every term on this page, including the move-in photos below. The money moves into the contract, not to the landlord. It comes back by the rules.</p>
       <PhotoSetView root={lease.moveInRoot} title="Move-in photos you are accepting" who="Added by the landlord." />
       {short$ && <Notice kind="wait">Your wallet holds {usd(bal!)} tUSD8, less than the deposit.</Notice>}
@@ -482,7 +488,7 @@ export function MorePanel({ lease, role, me, reload }: { lease: Lease; role: Rol
               <p style={{ margin: 0 }}>
                 {same(lease.releaseProposer, me) ? "You proposed" : `${same(lease.releaseProposer, lease.landlord) ? "The landlord" : "The tenant"} proposed`}: <b className="num">{usd(lease.releaseToLandlord)}</b> to the landlord and <b className="num">{usd(lease.deposit - lease.releaseToLandlord)}</b> to the tenant.
               </p>
-              {!same(lease.releaseProposer, me) && <div className="btn-row"><button className="btn small primary" disabled={isBusy(release.status)} onClick={() => release.run(() => direct("acceptRelease", [lease.id], me))}>Accept this release</button></div>}
+              {!same(lease.releaseProposer, me) && <div className="btn-row"><button className="btn small primary" disabled={isBusy(release.status)} onClick={() => release.run(() => direct("acceptRelease", [lease.id, lease.releaseToLandlord], me))}>Accept this release</button></div>}
             </>
           ) : null}
           <div className="field" style={{ marginTop: 12 }}>
@@ -500,7 +506,7 @@ export function MorePanel({ lease, role, me, reload }: { lease: Lease; role: Rol
           {refPending && (
             <>
               <p style={{ margin: 0 }}>{same(lease.refereeProposer, me) ? "You proposed" : `${same(lease.refereeProposer, lease.landlord) ? "The landlord" : "The tenant"} proposed`}: <code>{lease.proposedReferee}</code></p>
-              {!same(lease.refereeProposer, me) && <div className="btn-row"><button className="btn small primary" disabled={isBusy(refAct.status)} onClick={() => refAct.run(() => direct("acceptReferee", [lease.id], me))}>Accept this referee</button></div>}
+              {!same(lease.refereeProposer, me) && <div className="btn-row"><button className="btn small primary" disabled={isBusy(refAct.status)} onClick={() => refAct.run(() => direct("acceptReferee", [lease.id, lease.proposedReferee], me))}>Accept this referee</button></div>}
             </>
           )}
           <div className="field" style={{ marginTop: 12 }}>

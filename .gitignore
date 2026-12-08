@@ -9,3 +9,7 @@ contracts/cache/
 contracts/broadcast/*/31337/
 *.log
 contracts/broadcast/
+
+# director working files (kept locally)
+director.md
+orders/
