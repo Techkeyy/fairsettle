@@ -1,4 +1,4 @@
-import { clientIp, fail, limited } from "./_lib/env.js";
+import { clientIp, decisionKey, fail, limited } from "./_lib/env.js";
 import { getText } from "./_lib/store.js";
 
 // GET ?kind=set|doc|decision&key=<root | hash | leaseId>: returns the stored JSON text, exactly as stored.
@@ -10,7 +10,7 @@ export async function GET(req: Request) {
   const path =
     kind === "set" && /^0x[0-9a-f]{64}$/.test(key) ? `sets/${key}.json`
     : kind === "doc" && /^0x[0-9a-f]{64}$/.test(key) ? `docs/${key}.json`
-    : kind === "decision" && /^\d{1,18}$/.test(key) ? `decisions/${key}.json`
+    : kind === "decision" && /^\d{1,18}$/.test(key) ? decisionKey(key)
     : null;
   if (!path) return fail("Invalid request.");
   const text = await getText(path);

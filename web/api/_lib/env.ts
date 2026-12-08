@@ -14,6 +14,8 @@ export const RPC_URL = e("RPC_URL") ?? e("VITE_RPC_URL") ?? AEVUM_RPC;
 export const chain = makeChain(CHAIN_ID, RPC_URL);
 export const FAIRSETTLE = (e("FAIRSETTLE_ADDRESS") ?? e("VITE_FAIRSETTLE_ADDRESS")) as Address | undefined;
 
+// Decisions are stored per chain and contract, so a redeployed contract (lease ids restart at 0) never reuses old ones.
+export const decisionKey = (leaseId: string | number | bigint) => `decisions/${CHAIN_ID}-${(FAIRSETTLE ?? "none").toLowerCase()}/${leaseId}.json`;
 export const publicClient = createPublicClient({ chain, transport: http(RPC_URL) });
 
 const accounts = new Map<string, PrivateKeyAccount | null>();

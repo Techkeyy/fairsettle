@@ -3,7 +3,7 @@ import { fairSettleAbi } from "../shared/abi.js";
 import { isHash32, rootOf, sha256Hex, type SetManifest } from "../shared/fingerprint.js";
 import { isZero, toLease, type Lease } from "../shared/lease.js";
 import type { ClaimDoc, Decision, NoteDoc } from "../shared/protocol.js";
-import { account, clientIp, fail, FAIRSETTLE, hold, json, limited, publicClient, reasonOf, release, send } from "./_lib/env.js";
+import { account, clientIp, decisionKey, fail, FAIRSETTLE, hold, json, limited, publicClient, reasonOf, release, send } from "./_lib/env.js";
 import { getBytes, getText, putText } from "./_lib/store.js";
 
 export const MODEL = process.env.OPENAI_MODEL || "gpt-5.5";
@@ -89,14 +89,14 @@ export async function POST(req: Request) {
 
   try {
     // Reuse a stored decision if an earlier run stored one but its transaction did not land: one model call per lease.
-    let text = await load(`decisions/${leaseId}.json`);
+    let text = await load(decisionKey(leaseId));
     let decision: Decision;
     if (text) {
       decision = JSON.parse(text);
     } else {
       decision = await deliberate(lease);
       text = JSON.stringify(decision);
-      await putText(`decisions/${leaseId}.json`, text);
+      await putText(decisionKey(leaseId), text);
     }
     const reasonHash = keccak256(toBytes(text));
     const awards = decision.items.map((i) => BigInt(i.award));
