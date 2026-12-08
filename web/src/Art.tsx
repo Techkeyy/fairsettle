@@ -2,59 +2,6 @@ import type { ReactNode } from "react";
 // Hand-drawn SVG for Fair Settle. Colors come from CSS variables; motion is plain CSS and is switched off
 // under prefers-reduced-motion (see styles.css). The hero shows an illustrative amount, labelled as such.
 
-/** A deposit envelope splits along clear lines: one part slides back to the tenant at once, a smaller part
- *  goes to a two-pan scale, then each pan empties to its side. */
-export function HeroArt() {
-  return (
-    <svg className="hero-art" viewBox="0 0 560 460" role="img" aria-labelledby="ha-t ha-d">
-      <title id="ha-t">A deposit envelope splitting into a part that returns to the tenant at once and a part a referee splits on a scale</title>
-      <desc id="ha-d">
-        A deposit envelope sits at the top. A green block slides from it straight to the tenant's wallet. A smaller dark block drops onto a
-        two-pan scale. The scale tips, and each pan empties into its own wallet: one to the tenant, one to the landlord. The amounts are an
-        illustration, not a real lease.
-      </desc>
-
-      {/* guide lines */}
-      <path d="M205 140 C 150 220, 110 300, 100 356" className="ha-line" />
-      <path d="M355 140 C 340 160, 320 180, 300 200" className="ha-line" />
-
-      {/* envelope */}
-      <g>
-        <rect x="150" y="20" width="260" height="124" rx="10" className="ha-paper" />
-        <path d="M150 28 L280 92 L410 28" className="ha-fold" />
-        <text x="164" y="168" className="ha-label">illustration, 1,000.00 deposit</text>
-      </g>
-      <g className="ha-chunk-a">
-        <rect x="165" y="82" width="84" height="34" rx="6" className="ha-chunk-back" />
-        <text x="207" y="104" textAnchor="middle" className="ha-label" style={{ fill: "#fff", letterSpacing: 0 }}>800.00</text>
-      </g>
-      <rect x="330" y="82" width="64" height="34" rx="6" className="ha-chunk-ref ha-chunk-b" />
-
-      {/* two-pan scale */}
-      <path d="M300 215 V330 M262 330 H338" className="ha-beam" />
-      <g className="ha-tilt">
-        <path d="M200 215 H400" className="ha-beam" />
-        <path d="M200 215 L176 262 H224 Z" className="ha-pan" />
-        <path d="M400 215 L376 262 H424 Z" className="ha-pan" />
-        <circle cx="300" cy="215" r="7" className="ha-tag" />
-        <g className="ha-coins">
-          <circle cx="200" cy="250" r="11" className="ha-chunk-back ha-coin-l" />
-          <circle cx="400" cy="250" r="11" className="ha-chunk-ref ha-coin-r" />
-        </g>
-      </g>
-      <text x="300" y="192" textAnchor="middle" className="ha-label ink">referee</text>
-
-      {/* wallets */}
-      <rect x="10" y="362" width="190" height="84" rx="10" className="ha-wallet-back" />
-      <text x="26" y="388" className="ha-label ink">tenant</text>
-      <text x="26" y="424" className="ha-amount back">back at once</text>
-      <rect x="360" y="362" width="190" height="84" rx="10" className="ha-wallet" />
-      <text x="376" y="388" className="ha-label ink">landlord</text>
-      <text x="376" y="424" className="ha-amount">only what is won</text>
-    </svg>
-  );
-}
-
 // ---------- How it works: four small drawings ----------
 
 const Frame = ({ children, label }: { children: ReactNode; label: string }) => (

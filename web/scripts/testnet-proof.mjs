@@ -332,7 +332,7 @@ rows[4] = async () => {
   await waitChain(Number(l.responseDeadline), "the tenant's response window to close");
   await settleBy(4, id, { before: "Claimed" }, "settleb");
   const decision = await callReferee(4, id);
-  return { id, kind: "decided", p: { amounts: items.map((i) => i.amount), mask: 0n }, decision, title: "Claim, tenant silent, referee decides", note: "The tenant never answered. After the response window anyone could settle: the undisputed remainder went to the tenant at once and every item went to the referee. Real model call (OpenAI gpt-5.5) on synthetic images." };
+  return { id, kind: "decided", p: { amounts: items.map((i) => i.amount), mask: 0n }, decision, title: "Claim, tenant silent, referee decides", note: "The tenant never answered. After the response window anyone could settle: the undisputed remainder went to the tenant at once and every item went to the referee. Real AI referee call on synthetic images." };
 };
 // Row 5: partial accept, dispute, prompt injection.
 rows[5] = async () => {
@@ -420,7 +420,7 @@ rows[10] = async () => {
   const statement = "The metal door marks were already there when I moved in. The wall marks are tiny and wipe off with a damp cloth; that is ordinary use, not damage.";
   await once("r10.respond", async () => { const r = await respondGasless(id, 1, statement); log(`row 10: responded ${r.hash.slice(0, 10)}`); return r; });
   const decision = await callReferee(10, id);
-  return { id, kind: "decided", p: { amounts: items.map((i) => i.amount), mask: 1n }, decision, photos: REAL_LABEL, title: "Real photographs: crayon and pen marks on doors and a wall", note: `${REAL_LABEL} The landlord claimed three items (0.90 in all, bond 0.20). The tenant accepted the wood door and disputed the metal door and the wall, with a plain-words statement. The referee, a real model call (OpenAI gpt-5.5), read the six real photographs and decided; the contract paid by the same formula as every other row.` };
+  return { id, kind: "decided", p: { amounts: items.map((i) => i.amount), mask: 1n }, decision, photos: REAL_LABEL, title: "Real photographs: crayon and pen marks on doors and a wall", note: `${REAL_LABEL} The landlord claimed three items (0.90 in all, bond 0.20). The tenant accepted the wood door and disputed the metal door and the wall, with a plain-words statement. The AI referee, a real model call, read the six real photographs and decided; the contract paid by the same formula as every other row.` };
 };
 // Row 1: mutual release (last: the tenant needs gas).
 rows[1] = async () => {

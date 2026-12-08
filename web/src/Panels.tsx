@@ -85,7 +85,7 @@ export function PayPanel({ lease, role, reload }: { lease: Lease; role: Role; re
     gasless.run(async ({ say }) => {
       say("Sign the deposit in your wallet. This costs no gas.");
       const s = await sign();
-      say("Sending your signature to the relayer");
+      say("Sending your signature, we pay the gas");
       const { hash } = await postJson<{ hash: Hex }>("/api/relay", { kind: "lodge", leaseId: lease.id.toString(), validAfter: "0", validBefore: s.validBefore.toString(), v: s.v, r: s.r, s: s.s });
       return hash;
     });
@@ -129,7 +129,7 @@ export function PayPanel({ lease, role, reload }: { lease: Lease; role: Role; re
           Pay with my own gas instead
         </button>
       </div>
-      {relay === false && <Notice kind="wait">The gas-free relayer is not available right now. Use your own gas.</Notice>}
+      {relay === false && <Notice kind="wait">Gas-free payment is not available right now. You can pay the gas yourself.</Notice>}
       <Busy s={gasless.status} />
       <Busy s={own.status} />
     </div>
@@ -351,7 +351,7 @@ export function RespondPanel({ lease, events, role, reload }: { lease: Lease; ev
         primaryType: "Respond",
         message: { leaseId: lease.id, acceptMask: mask, noteHash: nh, deadline },
       });
-      say("Sending your signature to the relayer");
+      say("Sending your signature, we pay the gas");
       const { hash } = await postJson<{ hash: Hex }>("/api/relay", { kind: "respond", leaseId: lease.id.toString(), acceptMask: mask.toString(), noteHash: nh, deadline: deadline.toString(), signature });
       return hash;
     });
@@ -399,7 +399,7 @@ export function RespondPanel({ lease, events, role, reload }: { lease: Lease; ev
             <button className="btn primary" onClick={respondGasless} disabled={isBusy(gasless.status) || isBusy(own.status) || relay === false}>Sign and respond (no gas)</button>
             <button className="linklike" onClick={respondOwn} disabled={isBusy(gasless.status) || isBusy(own.status)}>Respond with my own gas instead</button>
           </div>
-          {relay === false && <Notice kind="wait">The gas-free relayer is not available right now. Use your own gas.</Notice>}
+          {relay === false && <Notice kind="wait">Gas-free payment is not available right now. You can pay the gas yourself.</Notice>}
           <Busy s={gasless.status} />
           <Busy s={own.status} />
         </>

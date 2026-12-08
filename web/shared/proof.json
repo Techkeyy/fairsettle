@@ -263,7 +263,7 @@
     "toLandlord": "600000",
     "toTenant": "500000"
    },
-   "note": "The tenant never answered. After the response window anyone could settle: the undisputed remainder went to the tenant at once and every item went to the referee. Real model call (OpenAI gpt-5.5) on synthetic images.",
+   "note": "The tenant never answered. After the response window anyone could settle: the undisputed remainder went to the tenant at once and every item went to the referee. Real AI referee call on synthetic images.",
    "decision": {
     "version": 1,
     "leaseId": "3",
@@ -828,7 +828,7 @@
     "toLandlord": "500000",
     "toTenant": "700000"
    },
-   "note": "Real photographs of real surfaces, taken by the builder's owner; the marks are crayon and pen. The landlord claimed three items (0.90 in all, bond 0.20). The tenant accepted the wood door and disputed the metal door and the wall, with a plain-words statement. The referee, a real model call (OpenAI gpt-5.5), read the six real photographs and decided; the contract paid by the same formula as every other row.",
+   "note": "Real photographs of real surfaces, taken by the builder's owner; the marks are crayon and pen. The landlord claimed three items (0.90 in all, bond 0.20). The tenant accepted the wood door and disputed the metal door and the wall, with a plain-words statement. The AI referee, a real model call, read the six real photographs and decided; the contract paid by the same formula as every other row.",
    "decision": {
     "version": 1,
     "leaseId": "9",

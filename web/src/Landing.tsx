@@ -1,4 +1,5 @@
-import { Art1, Art2, Art3, Art4, HeroArt } from "./Art";
+import { Art1, Art2, Art3, Art4 } from "./Art";
+import HeroLoop from "./HeroLoop";
 import Settlement from "./Settlement";
 import { SectionLink } from "./Shell";
 import { CHAIN_ID, FAIRSETTLE, IS_TESTNET, REPO } from "./config";
@@ -52,7 +53,7 @@ function Hero() {
           </div>
         </div>
         <div className="hero-art-wrap">
-          <HeroArt />
+          <HeroLoop />
         </div>
       </div>
     </section>
@@ -215,8 +216,8 @@ function BuiltOn() {
         <h2 id="built-h">Three parts, all checkable.</h2>
         <div className="built-grid">
           <div><h4>{IS_TESTNET ? "Aevum testnet (chain 44005)" : `Local Aevum fork (chain ${CHAIN_ID})`}</h4><p>The FairSettle contract holds every deposit and every rule. It has no owner, no pause and no fees.</p></div>
-          <div><h4>tUSD8, gasless deposits</h4><p>The deposit token supports signed transfers (EIP-3009). The tenant signs once; a relayer pays the network fee. <code>{TUSD8.slice(0, 10)}…</code></p></div>
-          <div><h4>An AI model as the referee</h4><p>An AI model (OpenAI GPT-5.5) reads the claim, the statements and the verified photos, and writes a reason for each disputed item. Its reasons are stored and hashed on chain, and the contract bounds what it can award.</p></div>
+          <div><h4>tUSD8, gasless deposits</h4><p>The deposit token supports signed transfers. The tenant signs once and we pay the network fee. <code>{TUSD8.slice(0, 10)}…</code></p></div>
+          <div><h4>An AI model as the referee</h4><p>An AI model reads the claim, the statements and the verified photos, and writes a reason for each disputed item. Its reasons are stored and hashed on chain, and the contract bounds what it can award.</p></div>
         </div>
       </div>
     </section>
@@ -232,7 +233,7 @@ function Limits() {
         <ul className="limit-list">
           <li><b>Move-out photos are self-asserted.</b> Each side uploads its own. A fingerprint proves a photo was not changed later, not that it was taken at the flat. Capture time is a hint from the device.</li>
           <li><b>Evidence is stored publicly.</b> Photos, claim documents and tenant statements are stored publicly and addressed by hash. Photo names and capture times are not fingerprinted (only the photo bytes are), so the referee treats them as hints.</li>
-          <li><b>The keeper can be late.</b> Timeouts are settled by a GitHub Actions cron, and GitHub may delay or skip scheduled runs. Anyone can call <code>settle</code> themselves, and the app has a button for it.</li>
+          <li><b>Timeouts can be settled late.</b> An automatic job settles lapsed deadlines, and it can run late or skip a turn. Anyone can call <code>settle</code> themselves, and the app has a button for it.</li>
           <li><b>Releasing early is not gasless.</b> A mutual release is a normal transaction by each side, so the tenant needs gas for it.</li>
           <li><b>Demo timings are short.</b> Demo leases here use windows of minutes so a settlement can be watched. Real leases use days (the "Real timing" preset in the app).</li>
           <li><b>Testnet only.</b> Nothing here holds real money.</li>

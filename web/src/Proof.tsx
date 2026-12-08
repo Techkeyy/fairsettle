@@ -46,12 +46,12 @@ export default function ProofPage() {
         <h1>Every payoff row, run on the testnet.</h1>
         <p className="lead">
           Each row below is a real lease on Aevum testnet (chain 44005), settled by the deployed contract{" "}
-          <a href={`${proof.explorer}/address/${proof.contract}`} target="_blank" rel="noreferrer"><code>{proof.contract}</code></a> (FairSettle v2, deployed in block {proof.deployBlock}, <a href={`${proof.explorer}/tx/${proof.deployTx}`} target="_blank" rel="noreferrer">deploy transaction</a>). Amounts are tUSD8. "Chain" is read from the contract's <code>Settled</code> event; "table" is what the payoff table in the rules says it must be. They match on every row.
+          <a href={`${proof.explorer}/address/${proof.contract}`} target="_blank" rel="noreferrer"><code>{proof.contract}</code></a> (deployed in block {proof.deployBlock}, <a href={`${proof.explorer}/tx/${proof.deployTx}`} target="_blank" rel="noreferrer">deploy transaction</a>). Amounts are tUSD8. "Chain" is read from the contract's <code>Settled</code> event; "table" is what the payoff table in the rules says it must be. They match on every row.
         </p>
         <ul className="proof-facts">
           <li>The tenant started with no gas token and acted only by signature, except in the mutual release row, where it needed gas and the landlord sent 0.01 tQDAY first.</li>
           <li>{proof.photos}</li>
-          <li>Real referee model calls used: {proof.modelCalls} (OpenAI gpt-5.5, called by the live app's <code>/api/referee</code>).</li>
+          <li>Real AI referee calls used: {proof.modelCalls}, made by the live app.</li>
           <li>Source: <a href={sourceUrl} target="_blank" rel="noreferrer">contracts/src/FairSettle.sol</a>.</li>
         </ul>
 
@@ -108,7 +108,7 @@ export default function ProofPage() {
             )}
             {r.decision && (
               <div className="proof-decision">
-                <h3>The referee's decision ({r.decision.model})</h3>
+                <h3>The AI referee's decision</h3>
                 <p className="muted">{r.decision.summary}</p>
                 <ul>
                   {r.decision.items.filter((i) => i.disputed).map((i) => (
