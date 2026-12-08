@@ -10,3 +10,4 @@ screenshots
 
 .vercel
 .env*.local
+scripts/.proof-*

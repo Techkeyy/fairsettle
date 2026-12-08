@@ -1,7 +1,7 @@
 import { useEffect, useState, type AnchorHTMLAttributes, type MouseEvent } from "react";
 
-// A tiny pushState router. Routes: /, /app, /lease/:id
-export type Loc = { name: "landing" | "app" | "lease" | "notfound"; id?: string; params: URLSearchParams };
+// A tiny pushState router. Routes: /, /app, /lease/:id, /proof
+export type Loc = { name: "landing" | "app" | "lease" | "proof" | "notfound"; id?: string; params: URLSearchParams };
 
 const EVT = "fairsettle:nav";
 
@@ -10,6 +10,7 @@ function read(): Loc {
   const params = new URLSearchParams(window.location.search);
   if (raw === "/") return { name: "landing", params };
   if (raw === "/app") return { name: "app", params };
+  if (raw === "/proof") return { name: "proof", params };
   const m = /^\/lease\/(\d{1,18})$/.exec(raw);
   if (m) return { name: "lease", id: m[1], params };
   return { name: "notfound", params };

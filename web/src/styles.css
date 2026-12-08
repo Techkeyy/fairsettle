@@ -389,3 +389,20 @@ details.more .panel { margin-top: var(--space-2); }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
 .demo-flag { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--wait); }
+
+/* ---------- proof page ---------- */
+.proof-facts { margin: var(--space-4) 0 var(--space-5); padding-left: 1.1rem; color: var(--muted); display: grid; gap: var(--space-2); max-width: 70ch; }
+.proof-sum { margin-block: var(--space-5); border-top: 2px solid var(--ink); }
+.proof-sum-row { display: grid; grid-template-columns: 2.4fr 0.7fr 1fr 1fr 1.4fr; gap: var(--space-3); padding-block: var(--space-3); border-bottom: 1px solid var(--line); align-items: baseline; }
+.proof-sum-row.head { font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
+@media (max-width: 720px) { .proof-sum-row { grid-template-columns: 1fr 1fr; } .proof-sum-row.head { display: none; } .proof-sum-row > span:first-child { grid-column: 1 / -1; font-weight: 600; } }
+.proof-row { padding-block: var(--space-5); border-top: 1px solid var(--line); scroll-margin-top: 80px; }
+.proof-row h2 { font-size: clamp(1.4rem, 3vw, 1.9rem); margin-bottom: var(--space-2); }
+.proof-steps { margin: var(--space-3) 0; padding-left: 1.2rem; display: grid; gap: var(--space-3); }
+.proof-steps li { display: grid; gap: 2px; }
+.proof-steps .by { font-family: var(--mono); font-size: 0.78rem; color: var(--faint); }
+.proof-steps .xfers { display: flex; flex-wrap: wrap; gap: 4px var(--space-3); font-family: var(--mono); font-size: 0.78rem; color: var(--muted); }
+.proof-inj { border-left: 3px solid var(--ink); padding-left: var(--space-3); color: var(--muted); }
+.proof-decision { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-4); margin-top: var(--space-3); }
+.proof-decision h3 { font-size: 1.05rem; margin-bottom: var(--space-2); }
+.proof-decision ul { padding-left: 1.1rem; display: grid; gap: var(--space-2); }

@@ -22,6 +22,11 @@ const EXAMPLE: Model = {
   rules: ["No claim in time: the whole deposit goes to the tenant", "Tenant silent: every item goes to the referee", "Referee silent: the disputed money goes to the tenant"],
 };
 
+// The proof run's lease with every segment (partial accept, dispute, bond): shown from the proof file, read back from chain.
+type ProofRow = { row: number; leaseId: number; steps: { label: string; tx: string }[]; decision?: { items: { award: string }[] } };
+// Loaded on demand so the landing bundle stays small.
+const loadFeatured = () => import("../shared/proof.json").then((m) => (m.default as unknown as { rows: ProofRow[] }).rows.find((r) => r.row === 5));
+
 function model(l: Lease, evs: Ev[]): Model {
   const D = l.deposit;
   const back = D - l.claimTotal;
@@ -31,16 +36,21 @@ function model(l: Lease, evs: Ev[]): Model {
   const resp = evs.find((e) => e.name === "Responded");
   const dec = evs.find((e) => e.name === "Decided");
   const won = dec ? (dec.args.awards as bigint[]).reduce((a, b) => a + b, 0n) : 0n;
+  return build(l, { resp: resp?.tx, dec: dec?.tx, won, back, acc, toL, toT });
+}
+
+function build(l: Lease, x: { resp?: Hex; dec?: Hex; won: bigint; back: bigint; acc: bigint; toL: bigint; toT: bigint }): Model {
+  const { resp, dec, won, back, acc, toL, toT } = x;
   const bondL = toL - won;
   return {
     real: true,
     leaseId: l.id,
-    total: D + l.bond,
+    total: l.deposit + l.bond,
     segs: [
-      { key: "back", amount: back, title: "Back to the tenant at once", sub: "Deposit minus the claim.", tx: resp?.tx },
-      { key: "acc", amount: acc, title: "Accepted by the tenant", sub: "Paid to the landlord at once.", tx: resp?.tx },
-      { key: "toL", amount: toL, title: "Referee: to the landlord", sub: `${usd(won)} awarded${bondL > 0n ? ` plus ${usd(bondL)} of the ${usd(l.bond)} bond` : ""}.`, tx: dec?.tx },
-      { key: "toT", amount: toT, title: "Referee: to the tenant", sub: "Not awarded, plus the tenant's share of the bond.", tx: dec?.tx },
+      { key: "back", amount: back, title: "Back to the tenant at once", sub: "Deposit minus the claim.", tx: resp },
+      { key: "acc", amount: acc, title: "Accepted by the tenant", sub: "Paid to the landlord at once.", tx: resp },
+      { key: "toL", amount: toL, title: "Referee: to the landlord", sub: `${usd(won)} awarded${bondL > 0n ? ` plus ${usd(bondL)} of the ${usd(l.bond)} bond` : ""}.`, tx: dec },
+      { key: "toT", amount: toT, title: "Referee: to the tenant", sub: "Not awarded, plus the tenant's share of the bond.", tx: dec },
     ],
     rules: [
       `Landlord had ${windowText(l.claimWindow)} to claim`,
@@ -54,11 +64,26 @@ export default function Settlement({ feed, feedLoading, feedError }: { feed?: Ev
   const [real, setReal] = useState<Model | null>(null);
   const newest = feed?.filter((e) => e.name === "Decided").at(-1);
   useEffect(() => {
-    if (!newest) return;
     let dead = false;
-    readLease(newest.id)
-      .then((l) => !dead && l.state === "Settled" && setReal(model(l, feed!.filter((e) => e.id === l.id))))
-      .catch(() => {});
+    loadFeatured()
+      .then(async (featured) => {
+        if (!featured) return false;
+        const l = await readLease(BigInt(featured.leaseId));
+        if (dead) return true;
+        if (l.state !== "Settled") return false;
+        const back = l.deposit - l.claimTotal, acc = acceptedTotal(l);
+        const won = (featured.decision?.items ?? []).reduce((a, i) => a + BigInt(i.award), 0n);
+        const tx = (start: string) => featured.steps.find((st) => st.label.startsWith(start))?.tx as Hex | undefined;
+        setReal(build(l, { resp: tx("Tenant responds"), dec: tx("Referee decides"), won, back, acc, toL: l.paidLandlord - acc, toT: l.paidTenant - back }));
+        return true;
+      })
+      .catch(() => false)
+      .then((shown) => {
+        if (shown || dead || !newest) return;
+        readLease(newest.id)
+          .then((l) => !dead && l.state === "Settled" && setReal(model(l, feed!.filter((e) => e.id === l.id))))
+          .catch(() => {});
+      });
     return () => {
       dead = true;
     };

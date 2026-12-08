@@ -45,7 +45,7 @@ export function WalletChip() {
 
 export function Header() {
   const { name } = useLocation();
-  const inApp = name === "app" || name === "lease";
+  const inApp = name === "app" || name === "lease" || name === "proof";
   return (
     <header className="top">
       <div className="wrap bar">
@@ -57,6 +57,7 @@ export function Header() {
           {inApp ? (
             <>
               <Link to="/" className="nav-opt">Overview</Link>
+              <Link to="/proof" className="nav-opt">Proof</Link>
               <a className="nav-opt" href={REPO} target="_blank" rel="noreferrer">GitHub</a>
               <WalletChip />
             </>
@@ -65,6 +66,7 @@ export function Header() {
               <SectionLink id="how" className="nav-opt">How it works</SectionLink>
               <SectionLink id="rules" className="nav-opt">Rules</SectionLink>
               <SectionLink id="safety" className="nav-opt">Safety</SectionLink>
+              <Link to="/proof" className="nav-opt">Proof</Link>
               <a className="nav-opt" href={REPO} target="_blank" rel="noreferrer">GitHub</a>
               <Link to="/app" className="btn primary small">Open the app</Link>
             </>

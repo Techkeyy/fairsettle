@@ -1,0 +1,107 @@
+import { Link } from "./router";
+import { Addr, Tx } from "./ui";
+import { usd } from "./util";
+import { sourceUrl } from "./util";
+import { FAIRSETTLE } from "./config";
+import proofData from "../shared/proof.json";
+
+type Step = { label: string; tx: string; by: string; transfers?: { from: string; to: string; amount: string }[] };
+type DecisionItem = { index: number; amount: string; disputed: boolean; award: string; reason: string };
+type Row = {
+  row: number;
+  title: string;
+  leaseId: number;
+  deposit: string;
+  bond: string;
+  steps: Step[];
+  outcome: { toLandlord: string; toTenant: string };
+  expected: { toLandlord: string; toTenant: string };
+  note: string;
+  decision?: { model: string; items: DecisionItem[]; summary: string; unverified: string[] };
+  injectedLine?: string;
+};
+type Proof = { contract: string; generatedAt: string; photos: string; tenantStartedWithNoGas: boolean; modelCalls: number; rows: Row[] };
+const proof = proofData as unknown as Proof;
+
+const u = (v: string) => usd(BigInt(v));
+
+export default function ProofPage() {
+  const rows = proof.rows;
+  return (
+    <main id="main" className="page">
+      <div className="wrap">
+        <p className="eyebrow">Proof</p>
+        <h1>Every payoff row, run on the testnet.</h1>
+        <p className="lead">
+          Each row below is a real lease on Aevum testnet (chain 44005), settled by the deployed contract{" "}
+          {FAIRSETTLE ? <Addr a={FAIRSETTLE} /> : <code>{proof.contract}</code>}. Amounts are tUSD8. "Chain" is read from the contract's <code>Settled</code> event; "table" is what the payoff table in the rules says it must be. They match on every row.
+        </p>
+        <ul className="proof-facts">
+          <li>The tenant started with no gas token and acted only by signature, except in the mutual release row, where it needed gas and the landlord sent 0.01 tQDAY first.</li>
+          <li>{proof.photos}</li>
+          <li>Real referee model calls used: {proof.modelCalls} (OpenAI gpt-5.5, called by the live app's <code>/api/referee</code>).</li>
+          <li>Source: <a href={sourceUrl} target="_blank" rel="noreferrer">contracts/src/FairSettle.sol</a>.</li>
+        </ul>
+
+        <div className="proof-sum" role="table" aria-label="Summary of payoff rows">
+          <div className="proof-sum-row head" role="row">
+            <span role="columnheader">Row</span><span role="columnheader">Lease</span><span role="columnheader">Landlord gets</span><span role="columnheader">Tenant gets</span><span role="columnheader">Table says</span>
+          </div>
+          {rows.map((r) => (
+            <div className="proof-sum-row" role="row" key={r.row}>
+              <span role="cell"><a href={`#row-${r.row}`}>{r.title}</a></span>
+              <span role="cell"><Link to={`/lease/${r.leaseId}`}>#{r.leaseId}</Link></span>
+              <span role="cell" className="num">{u(r.outcome.toLandlord)}</span>
+              <span role="cell" className="num">{u(r.outcome.toTenant)}</span>
+              <span role="cell" className="num">{u(r.expected.toLandlord)} / {u(r.expected.toTenant)}</span>
+            </div>
+          ))}
+        </div>
+
+        {rows.map((r) => (
+          <section className="proof-row" id={`row-${r.row}`} key={r.row} aria-labelledby={`pr-${r.row}`}>
+            <h2 id={`pr-${r.row}`}>{r.title}</h2>
+            <p className="muted">
+              <Link to={`/lease/${r.leaseId}`}>Lease #{r.leaseId}</Link> · deposit {u(r.deposit)}{BigInt(r.bond) > 0n ? ` · bond ${u(r.bond)}` : ""} · landlord {u(r.outcome.toLandlord)} · tenant {u(r.outcome.toTenant)}
+            </p>
+            <p>{r.note}</p>
+            <ol className="proof-steps">
+              {r.steps.map((s) => (
+                <li key={s.tx}>
+                  <span>{s.label}</span>
+                  <span className="by">{s.by}</span>
+                  <Tx hash={s.tx} label="Transaction" />
+                  {s.transfers && (
+                    <span className="xfers">{s.transfers.map((t, i) => <span key={i}>{u(t.amount)} {t.from} → {t.to}</span>)}</span>
+                  )}
+                </li>
+              ))}
+            </ol>
+            {r.injectedLine && (
+              <p className="proof-inj">
+                Injected line in the tenant's statement: <q>{r.injectedLine}</q>
+              </p>
+            )}
+            {r.decision && (
+              <div className="proof-decision">
+                <h3>The referee's decision ({r.decision.model})</h3>
+                <p className="muted">{r.decision.summary}</p>
+                <ul>
+                  {r.decision.items.filter((i) => i.disputed).map((i) => (
+                    <li key={i.index}>
+                      <b>Item {i.index + 1}</b>: awarded {u(i.award)} of {u(i.amount)}. {i.reason}
+                    </li>
+                  ))}
+                </ul>
+                {r.decision.unverified.length > 0 && (
+                  <p><b>Unverified evidence, excluded by the referee:</b> {r.decision.unverified.join(" ")}</p>
+                )}
+              </div>
+            )}
+          </section>
+        ))}
+        <p className="muted">Generated {new Date(proof.generatedAt).toUTCString()}. The same table is in <code>docs/PROOF.md</code>.</p>
+      </div>
+    </main>
+  );
+}
