@@ -111,7 +111,7 @@ function Problem() {
         <h2 id="problem-h" className="problem-line" style={{ maxWidth: "20ch" }}>Landlords go silent, claim vaguely, or keep it all.</h2>
         <div className="facts">
           <div className="fact"><div className="big num">1 in 4</div><p>renters struggle to get their deposit back.</p><p className="src"><a href="https://www.generationrent.org/?p=10334" target="_blank" rel="noreferrer">Generation Rent, 2025</a></p></div>
-          <div className="fact"><div className="big num">26%</div><p>of 1,000 US renters surveyed said they lost a deposit.</p><p className="src"><a href="https://www.aol.com/news/2013-01-29-security-deposit-refund.html" target="_blank" rel="noreferrer">Rent.com survey, 2013</a></p></div>
+          <div className="fact"><div className="big num">26%</div><p>of 1,000 US renters surveyed said they lost a deposit.</p><p className="src"><a href="https://web.archive.org/web/20260218062023/https://www.aol.com/news/2013-01-29-security-deposit-refund.html" target="_blank" rel="noreferrer">Rent.com survey, 2013</a></p></div>
           <div className="fact"><div className="big">By law</div><p>UK landlords must protect a deposit in an approved scheme. The idea is old; the scheme is a middleman.</p><p className="src">UK tenancy deposit protection rules</p></div>
         </div>
         <p className="answer">Fair Settle puts the rules in a contract: nobody has to be trusted to be fair, and every silence has an end.</p>

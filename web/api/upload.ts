@@ -37,6 +37,7 @@ export async function POST(req: Request) {
   let body: { kind?: string; root?: string; photos?: { sha256: string; path: string; name: string; capturedAt: string | null }[] };
   try {
     body = await req.json();
+    if (!body || typeof body !== "object") return fail("Invalid request.");
   } catch {
     return fail("Invalid request.");
   }
@@ -46,7 +47,7 @@ export async function POST(req: Request) {
   const out: SetManifest["photos"] = [];
   const seen = new Set<string>();
   for (const p of body.photos) {
-    if (!isHash32(p.sha256) || typeof p.path !== "string" || !/^photos\/[0-9a-f]{64}\.(jpg|png|webp)$/.test(p.path)) return fail("Invalid photo entry.");
+    if (!p || typeof p !== "object" || !isHash32(p.sha256) || typeof p.path !== "string" || !/^photos\/[0-9a-f]{64}\.(jpg|png|webp)$/.test(p.path)) return fail("Invalid photo entry.");
     if (!p.path.startsWith(`photos/${p.sha256.slice(2).toLowerCase()}.`)) return fail("A photo path does not match its fingerprint.");
     if (seen.has(p.sha256.toLowerCase())) return fail("The same photo is in the set twice.");
     seen.add(p.sha256.toLowerCase());

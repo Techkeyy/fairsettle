@@ -25,6 +25,7 @@ export async function POST(req: Request) {
   let b: Record<string, unknown>;
   try {
     b = await req.json();
+    if (!b || typeof b !== "object") return fail("Invalid request.");
   } catch {
     return fail("Invalid request.");
   }

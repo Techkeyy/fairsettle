@@ -8,6 +8,7 @@ export async function POST(req: Request) {
   let body: { text?: string; hash?: string };
   try {
     body = await req.json();
+    if (!body || typeof body !== "object") return fail("Invalid request.");
   } catch {
     return fail("Invalid request.");
   }
