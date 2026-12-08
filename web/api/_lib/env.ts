@@ -4,6 +4,7 @@
 // and the on-chain state checks are the real rails.
 import { createPublicClient, createWalletClient, http, isHex, type Address, type Hex } from "viem";
 import { nonceManager, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
+import { revertText } from "../../shared/revert.js";
 import { AEVUM_ID, AEVUM_RPC, makeChain } from "../../shared/chain.js";
 
 const e = (k: string) => process.env[k]?.trim() || undefined;
@@ -67,10 +68,9 @@ export const release = (key: string) => inFlight.delete(key);
 
 /** A plain-language reason for a failed simulation. */
 export function reasonOf(err: unknown): string {
-  const any = err as { shortMessage?: string; walk?: (f: (x: unknown) => boolean) => unknown; message?: string };
-  const revert = any.walk?.((x) => (x as { data?: { errorName?: string } })?.data?.errorName !== undefined) as { data?: { errorName?: string } } | undefined;
-  if (revert?.data?.errorName) return `The contract refused it (${revert.data.errorName}). Nothing changed.`;
-  return any.shortMessage ?? "The chain refused it. Nothing changed.";
+  const reason = revertText(err);
+  if (reason) return `${reason} Nothing changed.`;
+  return (err as { shortMessage?: string }).shortMessage ?? "The chain refused it. Nothing changed.";
 }
 
 /** Sends a legacy transaction from `a` (Aevum accepts legacy transactions only). Callers simulate first. */

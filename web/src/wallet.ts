@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createWalletClient, custom, type Address, type EIP1193Provider, type Hex, type WalletClient } from "viem";
 import { chain, CHAIN_ID } from "./config";
 import { eth } from "./chain";
+import { revertText } from "../shared/revert";
 
 declare global {
   interface Window {
@@ -80,36 +81,6 @@ export async function connect(): Promise<{ client: WalletClient; account: Addres
   return { client, account: accounts[0] };
 }
 
-const REVERTS: Record<string, string> = {
-  NoSuchLease: "That lease does not exist.",
-  ZeroAddress: "An address was empty.",
-  ZeroDeposit: "The deposit must be more than zero.",
-  BadEndDate: "The end date must be in the future.",
-  BadWindow: "Each window must be between 1 minute and 60 days.",
-  BadParty: "The landlord, the tenant and the referee must be three different addresses.",
-  NotLandlord: "Only the landlord can do this.",
-  NotTenant: "Only the tenant can do this.",
-  NotParty: "Only the landlord or the tenant can do this.",
-  NotReferee: "Only this lease's referee can do this.",
-  WrongState: "The lease is not in the right state for this. Someone may have just acted. Reload the page.",
-  OutOfWindow: "This is outside the allowed time window.",
-  TooLate: "The deadline for this step has passed.",
-  NothingDue: "Nothing is due on this lease yet.",
-  BadItems: "A claim needs between 1 and 8 items.",
-  ZeroAmount: "Every item needs an amount above zero.",
-  OverDeposit: "The total is more than the deposit.",
-  BadEvidence: "An item cites photos that were not committed for this lease.",
-  ZeroDocHash: "The claim document is missing.",
-  ZeroRoot: "A photo set cannot be empty.",
-  AlreadySet: "Your move-out photos are already set. They cannot be changed.",
-  BadMask: "That selection does not match the claim items.",
-  BadAwards: "That decision is not allowed for this claim.",
-  SignatureExpired: "The signature expired. Sign again.",
-  BadSignature: "The signature does not match the tenant. Sign again with the tenant's wallet.",
-  NoProposal: "There is no open proposal.",
-  NotCounterparty: "The other party has to accept a proposal, not the one who made it.",
-};
-
 export function mapError(e: unknown): WalletError {
   const any = e as { name?: string; code?: number; shortMessage?: string; message?: string; walk?: (f: (x: unknown) => boolean) => unknown };
   if (e instanceof WalletError) return e;
@@ -118,9 +89,8 @@ export function mapError(e: unknown): WalletError {
     any.name === "UserRejectedRequestError" ||
     !!any.walk?.((x) => (x as { name?: string })?.name === "UserRejectedRequestError" || (x as { code?: number })?.code === 4001);
   if (rejected) return new WalletError("Cancelled in your wallet. Nothing changed.", true);
-  const revert = any.walk?.((x) => (x as { data?: { errorName?: string } })?.data?.errorName !== undefined) as { data?: { errorName?: string } } | undefined;
-  const name = revert?.data?.errorName;
-  if (name) return new WalletError(`${REVERTS[name] ?? `The contract refused it (${name}).`} Nothing changed.`);
+  const reason = revertText(e);
+  if (reason) return new WalletError(`${reason} Nothing changed.`);
   if (/insufficient funds|exceeds the balance/i.test(any.message ?? "")) return new WalletError("Your wallet does not have enough tQDAY for the network fee. Nothing changed.");
   if (/exceeds balance|transfer amount exceeds/i.test(any.message ?? "")) return new WalletError("Your wallet does not have enough tUSD8. Nothing changed.");
   return new WalletError(any.shortMessage ?? any.message ?? "That did not work. Nothing changed.");

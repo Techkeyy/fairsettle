@@ -393,9 +393,18 @@ details.more .panel { margin-top: var(--space-2); }
 /* ---------- proof page ---------- */
 .proof-facts { margin: var(--space-4) 0 var(--space-5); padding-left: 1.1rem; color: var(--muted); display: grid; gap: var(--space-2); max-width: 70ch; }
 .proof-sum { margin-block: var(--space-5); border-top: 2px solid var(--ink); }
-.proof-sum-row { display: grid; grid-template-columns: 2.4fr 0.7fr 1fr 1fr 1.4fr; gap: var(--space-3); padding-block: var(--space-3); border-bottom: 1px solid var(--line); align-items: baseline; }
+.proof-sum-row { display: grid; grid-template-columns: 2.4fr 0.7fr 1fr 1fr 1.4fr 0.9fr; gap: var(--space-3); padding-block: var(--space-3); border-bottom: 1px solid var(--line); align-items: baseline; }
 .proof-sum-row.head { font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
-@media (max-width: 720px) { .proof-sum-row { grid-template-columns: 1fr 1fr; } .proof-sum-row.head { display: none; } .proof-sum-row > span:first-child { grid-column: 1 / -1; font-weight: 600; } }
+.proof-sum-row .match { font-family: var(--mono); font-size: 0.78rem; }
+.proof-sum-row .match.ok { color: var(--ink); }
+@media (max-width: 720px) {
+  .proof-sum { border-top: 0; display: grid; gap: var(--space-3); }
+  .proof-sum-row.head { display: none; }
+  .proof-sum-row { grid-template-columns: 1fr 1fr; gap: var(--space-2) var(--space-3); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .proof-sum-row > .c-row { grid-column: 1 / -1; font-weight: 600; }
+  .proof-sum-row > [data-label]::before { content: attr(data-label); display: block; font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); font-weight: 400; margin-bottom: 2px; }
+}
+.proof-row p, .proof-row li { overflow-wrap: anywhere; }
 .proof-row { padding-block: var(--space-5); border-top: 1px solid var(--line); scroll-margin-top: 80px; }
 .proof-row h2 { font-size: clamp(1.4rem, 3vw, 1.9rem); margin-bottom: var(--space-2); }
 .proof-steps { margin: var(--space-3) 0; padding-left: 1.2rem; display: grid; gap: var(--space-3); }

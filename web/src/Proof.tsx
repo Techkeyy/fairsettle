@@ -45,17 +45,21 @@ export default function ProofPage() {
 
         <div className="proof-sum" role="table" aria-label="Summary of payoff rows">
           <div className="proof-sum-row head" role="row">
-            <span role="columnheader">Row</span><span role="columnheader">Lease</span><span role="columnheader">Landlord gets</span><span role="columnheader">Tenant gets</span><span role="columnheader">Table says</span>
+            <span role="columnheader">Row</span><span role="columnheader">Lease</span><span role="columnheader">Landlord gets</span><span role="columnheader">Tenant gets</span><span role="columnheader">Table says</span><span role="columnheader">Match</span>
           </div>
-          {rows.map((r) => (
-            <div className="proof-sum-row" role="row" key={r.row}>
-              <span role="cell"><a href={`#row-${r.row}`}>{r.title}</a></span>
-              <span role="cell"><Link to={`/lease/${r.leaseId}`}>#{r.leaseId}</Link></span>
-              <span role="cell" className="num">{u(r.outcome.toLandlord)}</span>
-              <span role="cell" className="num">{u(r.outcome.toTenant)}</span>
-              <span role="cell" className="num">{u(r.expected.toLandlord)} / {u(r.expected.toTenant)}</span>
-            </div>
-          ))}
+          {rows.map((r) => {
+            const ok = r.outcome.toLandlord === r.expected.toLandlord && r.outcome.toTenant === r.expected.toTenant;
+            return (
+              <div className="proof-sum-row" role="row" key={r.row}>
+                <span role="cell" className="c-row"><a href={`#row-${r.row}`}>{r.title}</a></span>
+                <span role="cell" data-label="Lease"><Link to={`/lease/${r.leaseId}`}>#{r.leaseId}</Link></span>
+                <span role="cell" className="num" data-label="Landlord gets">{u(r.outcome.toLandlord)}</span>
+                <span role="cell" className="num" data-label="Tenant gets">{u(r.outcome.toTenant)}</span>
+                <span role="cell" className="num" data-label="Table says">{u(r.expected.toLandlord)} / {u(r.expected.toTenant)}</span>
+                <span role="cell" data-label="Matches" className={ok ? "match ok" : "match no"}>{ok ? "✓ Matches" : "✗ Differs"}</span>
+              </div>
+            );
+          })}
         </div>
 
         {rows.map((r) => (
