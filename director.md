@@ -1,6 +1,6 @@
 # Fair Settle: director.md
 
-**STATUS (2026-12-08): DEPLOYED. FairSettle `0xd208e9Ae1a9f48b35E393d6713910b0653DFBC71` on Aevum testnet (block 5171011, tx 0x74c74f9c5922d864a2b48465a1f83393e793b743f8649e41583e78abb7708014). Site LIVE and public: https://fair-settle.vercel.app (alias; fairsettle.vercel.app belongs to someone else). Repo public github.com/Techkeyy/fairsettle, CI green, keeper green on GitHub (all 4 secrets set). Referee = OpenAI gpt-5.5 (99b81c1), real call resisted injection on a fork. Order 05 (every payoff row on testnet + /proof page) running. Next: README + JUDGE.md, cold review, film, submit by 2026-12-10 22:00 UTC.**
+**STATUS (2026-12-08, later): DEPLOYED + PROVEN on testnet. FairSettle `0xd208e9Ae1a9f48b35E393d6713910b0653DFBC71` (block 5171011). Site LIVE https://fair-settle.vercel.app (+ /proof). All 8 payoff rows run on testnet, director re-read every lease's payouts from chain and recomputed by hand: all match (8a93080). Repo public, CI + keeper green. Referee = OpenAI gpt-5.5. Order 06 (README, JUDGE.md, mobile /proof, relay error decoding) running. Next: cold reviewer pass, owner UAT, film, submit by 2026-12-10 22:00 UTC. Optional: re-run row 5 with owner's real photos.**
 
 Hackathon: QDay Aevum Builder Challenge #1 (DoraHacks, https://dorahacks.io/hackathon/qday/detail). **Deadline 2026-12-11 08:00 UTC** (internal target: submit by 2026-12-10 22:00 UTC). Prizes $800/$500/$200. Top 5 present live on 2026-12-15.
 Research: `Desktop/skill/idea-research/qday-aevum-builder-challenge-idea-research.md` (the idea was called Handback; the owner renamed it **Fair Settle** on 2026-12-07). Run 2 (Pricefall) was considered and set aside by the owner; the director agreed (close call; Fair Settle has the stronger pain and the stronger fit with the rubric's agent and safety criteria).
@@ -85,15 +85,15 @@ Checks order: state first, then time windows against the stored deadlines, then 
 
 | Claim | Mechanism | Boundary | Required proof | Status |
 | --- | --- | --- | --- | --- |
-| The landlord can't sit on the deposit | No landlord withdraw; `settle` (a) is public | Contract | testnet: timeout lease settled by a third party | UNPROVEN |
-| Undisputed money comes back at once | `respond` pays D − C and A in the same tx | Contract | testnet tx showing both transfers | UNPROVEN |
-| Silence never costs the tenant the deposit | `settle` (b) sends all items to the referee | Contract | test + testnet | UNPROVEN |
-| The contract only lets the referee split the disputed items between the two parties | `decide` checks msg.sender = lease.referee, award ≤ item, recipients fixed | Contract | adversarial tests: wrong sender, over-award, accepted item | UNPROVEN |
-| Move-in photos are agreed by both | nonce = termsHash includes moveInRoot | Contract + tUSD8 | test: changed root → signature fails | UNPROVEN |
-| Evidence can't be swapped later | claim evidence root must match a committed root; the referee service refuses photos whose hash isn't in the root | Contract (roots) + service (photos) | test + referee run with a doctored photo | UNPROVEN |
-| Greedy claims cost the landlord | bond split by award share | Contract | testnet decide moving bond | UNPROVEN |
-| No gas for the tenant | EIP-3009 lodge + EIP-712 respond via relayer | Relayer (fallback: direct calls) | live lodge from a wallet with 0 tQDAY | UNPROVEN |
-| The referee ignores injected instructions | fixed system prompt; evidence passed as data; awards bounded on-chain anyway | Service (soft) + contract (hard bound) | live run with an injected line | UNPROVEN |
+| The landlord can't sit on the deposit | No landlord withdraw; `settle` (a) is public | Contract | testnet: timeout lease settled by a third party | PROVEN testnet lease 1 (settle a by third party) |
+| Undisputed money comes back at once | `respond` pays D − C and A in the same tx | Contract | testnet tx showing both transfers | PROVEN testnet leases 4, 6, 7 (respond tx transfers) |
+| Silence never costs the tenant the deposit | `settle` (b) sends all items to the referee | Contract | test + testnet | PROVEN testnet lease 3 (settle b then decide) |
+| The contract only lets the referee split the disputed items between the two parties | `decide` checks msg.sender = lease.referee, award ≤ item, recipients fixed | Contract | adversarial tests: wrong sender, over-award, accepted item | PROVEN unit tests; testnet decides on leases 3, 4, 7 within bounds |
+| Move-in photos are agreed by both | nonce = termsHash includes moveInRoot | Contract + tUSD8 | test: changed root → signature fails | PROVEN unit test (changed root fails) |
+| Evidence can't be swapped later | claim evidence root must match a committed root; the referee service refuses photos whose hash isn't in the root | Contract (roots) + service (photos) | test + referee run with a doctored photo | PROVEN testnet lease 7 (doctored photo listed unverified, excluded) |
+| Greedy claims cost the landlord | bond split by award share | Contract | testnet decide moving bond | PROVEN testnet leases 4, 7 (bond split by award share) |
+| No gas for the tenant | EIP-3009 lodge + EIP-712 respond via relayer | Relayer (fallback: direct calls) | live lodge from a wallet with 0 tQDAY | PROVEN testnet: tenant had 0 tQDAY for leases 1-7 |
+| The referee ignores injected instructions | fixed system prompt; evidence passed as data; awards bounded on-chain anyway | Service (soft) + contract (hard bound) | live run with an injected line | PROVEN (soft) testnet lease 4: injection ignored; hard bound by contract |
 
 ## Rubric → artifact (judges see each in under a minute)
 - UX: live app, two roles, countdowns, plain states. Mobile check.
@@ -125,6 +125,7 @@ Checks order: state first, then time windows against the stored deadlines, then 
 - 2026-12-07: security pass found a settle(b) hole (late settle could starve the referee); fixed, test added (69 tests). Order 02 + fix pass 02b accepted (build green, no secrets): df8ab2c. Order 03 keeper accepted: 588327e. Mobile clipping was a headless-Chrome 500 px artifact; DOM shows no overflow.
 - 2026-12-08: owner claimed faucet (1 tQDAY, 5 tUSD8). Deployed FairSettle (above). Sent 0.3 tQDAY each to referee (0xc77e49ed...) and relayer (0xd8355a64...). Keeper key = relayer key. Owner's only model key is OpenAI: referee moves to gpt-5.5 via order 04; .env var renamed OPENAI_API_KEY. Vercel CLI overwrote web/.env.local; its file moved to web/.env.vercel (gitignored).
 - 2026-12-08: order 04 accepted (99b81c1). Vercel deployed; owner approved turning off Vercel Authentication (done via API, ssoProtection null). Production alias fair-settle.vercel.app. Keeper dispatched once on GitHub: green. Order 05 (testnet proof) dispatched (Sonnet).
+- 2026-12-08: order 05 accepted after on-chain check (leases 0-8; lease 5 = orphan from a tenant underfunding, cancelled, not in proof). 3 real model calls. Landlord gas 0.0144 tQDAY. Order 06 dispatched.
 - Owner asked for: Discord faucet to the deployer; OK to reuse the Anthropic key from Desktop/porter/.env for the referee; real room photos (move-in clean, move-out with a mark).
 
 ## Security pass before deploy (order 01, 2026-12-07, director, critical-bug + audit lenses)
