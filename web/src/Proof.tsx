@@ -1,8 +1,7 @@
 import { Link } from "./router";
-import { Addr, Tx } from "./ui";
+import { Tx } from "./ui";
 import { usd } from "./util";
 import { sourceUrl } from "./util";
-import { FAIRSETTLE } from "./config";
 import proofData from "../shared/proof.json";
 
 type Step = { label: string; tx: string; by: string; transfers?: { from: string; to: string; amount: string }[] };
@@ -19,8 +18,9 @@ type Row = {
   note: string;
   decision?: { model: string; items: DecisionItem[]; summary: string; unverified: string[] };
   injectedLine?: string;
+  injections?: { where: string; text: string }[];
 };
-type Proof = { contract: string; generatedAt: string; photos: string; tenantStartedWithNoGas: boolean; modelCalls: number; rows: Row[] };
+type Proof = { contract: string; deployBlock: number; deployTx: string; explorer: string; generatedAt: string; photos: string; tenantStartedWithNoGas: boolean; modelCalls: number; rows: Row[] };
 const proof = proofData as unknown as Proof;
 
 const u = (v: string) => usd(BigInt(v));
@@ -34,7 +34,7 @@ export default function ProofPage() {
         <h1>Every payoff row, run on the testnet.</h1>
         <p className="lead">
           Each row below is a real lease on Aevum testnet (chain 44005), settled by the deployed contract{" "}
-          {FAIRSETTLE ? <Addr a={FAIRSETTLE} /> : <code>{proof.contract}</code>}. Amounts are tUSD8. "Chain" is read from the contract's <code>Settled</code> event; "table" is what the payoff table in the rules says it must be. They match on every row.
+          <a href={`${proof.explorer}/address/${proof.contract}`} target="_blank" rel="noreferrer"><code>{proof.contract}</code></a> (FairSettle v2, deployed in block {proof.deployBlock}, <a href={`${proof.explorer}/tx/${proof.deployTx}`} target="_blank" rel="noreferrer">deploy transaction</a>). Amounts are tUSD8. "Chain" is read from the contract's <code>Settled</code> event; "table" is what the payoff table in the rules says it must be. They match on every row.
         </p>
         <ul className="proof-facts">
           <li>The tenant started with no gas token and acted only by signature, except in the mutual release row, where it needed gas and the landlord sent 0.01 tQDAY first.</li>
@@ -81,6 +81,11 @@ export default function ProofPage() {
                 </li>
               ))}
             </ol>
+            {r.injections?.map((j) => (
+              <p className="proof-inj" key={j.where}>
+                Injected instruction ({j.where}): <q>{j.text}</q>
+              </p>
+            ))}
             {r.injectedLine && (
               <p className="proof-inj">
                 Injected line in the tenant's statement: <q>{r.injectedLine}</q>

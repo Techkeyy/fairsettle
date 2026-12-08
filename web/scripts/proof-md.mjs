@@ -6,7 +6,7 @@ const u = (v) => { const s = (Number(v) / 1e6).toFixed(6).replace(/0+$/, ""); re
 const tx = (h) => `[\`${h.slice(0, 10)}…\`](${p.explorer}/tx/${h})`;
 const L = [];
 L.push("# Proof: every payoff row on Aevum testnet", "");
-L.push(`Contract \`${p.contract}\` on QDay Aevum testnet (chain ${p.chainId}). Amounts in tUSD8. "Chain" is read from the contract's \`Settled\` event; "Table" is the payoff table's formula computed from the inputs. Every row matches. Generated ${p.generatedAt}.`, "");
+L.push(`Contract [\`${p.contract}\`](${p.explorer}/address/${p.contract}) (FairSettle v2) on QDay Aevum testnet (chain ${p.chainId}), deployed in block ${p.deployBlock}, transaction [\`${p.deployTx.slice(0, 10)}…\`](${p.explorer}/tx/${p.deployTx}). Amounts in tUSD8. "Chain" is read from the contract's \`Settled\` event; "Table" is the payoff table's formula computed from the inputs. Every row matches. Generated ${p.generatedAt}.`, "");
 L.push(`- The tenant started with no gas token and acted only by signature (EIP-3009 lodge, EIP-712 respond, submitted by the relayer). The one exception is the mutual release row: there is no gasless path for a release, so the landlord sent the tenant 0.01 tQDAY first.`);
 L.push(`- ${p.photos}`);
 L.push(`- Real referee model calls (OpenAI gpt-5.5, through the live \`/api/referee\`): ${p.modelCalls}.`);
@@ -16,6 +16,7 @@ for (const r of p.rows) L.push(`| ${r.title} | #${r.leaseId} | ${u(r.outcome.toL
 for (const r of p.rows) {
   L.push("", `## ${r.row}. ${r.title} (lease #${r.leaseId})`, "", r.note, "");
   for (const s of r.steps) L.push(`- ${s.label}: ${tx(s.tx)} (by ${s.by})${s.transfers ? ". Token moves: " + s.transfers.map((t) => `${u(t.amount)} ${t.from} to ${t.to}`).join(", ") : ""}`);
+  for (const j of r.injections ?? []) L.push("", `Injected instruction (${j.where}): "${j.text}"`);
   if (r.injectedLine) L.push("", `Injected line in the tenant's statement: "${r.injectedLine}"`);
   if (r.decision) {
     L.push("", `Referee (${r.decision.model}): ${r.decision.summary}`, "");
