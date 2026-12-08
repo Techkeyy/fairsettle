@@ -98,6 +98,12 @@ img { max-width: 100%; display: block; }
 .nav a, .nav button { text-decoration: none; font-size: 0.98rem; color: var(--muted); background: none; border: 0; cursor: pointer; padding: 6px 2px; }
 .nav a:hover, .nav button:hover, .nav a[aria-current="page"] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 @media (max-width: 719px) { .nav .nav-opt { display: none; } .nav { gap: var(--space-3); } }
+.wallet-box { display: inline-flex; align-items: center; gap: 10px; }
+.wallet-bal { display: inline-flex; align-items: baseline; gap: 6px; font-size: 0.86rem; color: var(--muted); white-space: nowrap; }
+.wallet-bal b { color: var(--ink); font-weight: 600; font-size: 0.95rem; }
+.wallet-gas { font-family: var(--mono); font-size: 0.74rem; color: var(--faint); padding-left: 8px; border-left: 1px solid var(--line); }
+.wallet-gas.low { color: var(--wait); }
+@media (max-width: 640px) { .wallet-gas { display: none; } .wallet-bal { font-size: 0.8rem; } }
 .wallet-chip { font-family: var(--mono); font-size: 0.82rem; border: 1px solid var(--line-strong); border-radius: 999px; padding: 6px 12px; background: var(--surface); }
 
 /* ---------- sections ---------- */

@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { erc20Abi, formatUnits, formatEther, type Address } from "viem";
+import { eth } from "./chain";
 import { connect, hasWallet, useAccount } from "./wallet";
 import { FAIRSETTLE, IS_TESTNET, REFEREE, REPO } from "./config";
 import { Link, navigate, useLocation } from "./router";
@@ -33,9 +35,44 @@ export function SectionLink({ id, children, className }: { id: string; children:
   );
 }
 
+/** The connected wallet's tUSD8 and gas balances, refreshed every 10 s and when the tab regains focus. */
+function useBalances(account?: Address) {
+  const [bal, setBal] = useState<{ usd: bigint; gas: bigint } | null>(null);
+  useEffect(() => {
+    if (!account) { setBal(null); return; }
+    let live = true;
+    const read = () =>
+      Promise.all([
+        eth.readContract({ address: TUSD8, abi: erc20Abi, functionName: "balanceOf", args: [account] }),
+        eth.getBalance({ address: account }),
+      ]).then(([usd, gas]) => live && setBal({ usd, gas })).catch(() => {});
+    read();
+    const t = setInterval(read, 10_000);
+    window.addEventListener("focus", read);
+    return () => { live = false; clearInterval(t); window.removeEventListener("focus", read); };
+  }, [account]);
+  return bal;
+}
+
+const money = (v: bigint) => Number(formatUnits(v, 6)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const gasFmt = (v: bigint) => { const n = Number(formatEther(v)); return n === 0 ? "0" : n < 0.001 ? "<0.001" : n.toFixed(3); };
+const LOW_GAS = 2_000_000_000_000_000n; // 0.002 tQDAY, about a handful of landlord transactions
+
 export function WalletChip() {
   const account = useAccount();
-  if (account) return <span className="wallet-chip" title={account}>{short(account, 6, 4)}</span>;
+  const bal = useBalances(account as Address | undefined);
+  if (account)
+    return (
+      <span className="wallet-box">
+        {bal && (
+          <span className="wallet-bal" title="Your balances on Aevum testnet. Paying a deposit and responding need no gas; landlord actions do.">
+            <b className="num">{money(bal.usd)}</b> tUSD8
+            <span className={bal.gas < LOW_GAS ? "wallet-gas low" : "wallet-gas"}>{gasFmt(bal.gas)} tQDAY gas</span>
+          </span>
+        )}
+        <span className="wallet-chip" title={account}>{short(account, 6, 4)}</span>
+      </span>
+    );
   if (!hasWallet()) return <span className="muted small" title="No wallet found in this browser. Install a wallet to act; you can still browse.">Browse only</span>;
   return (
     <button className="btn small quiet" onClick={() => connect().catch(() => {})}>
