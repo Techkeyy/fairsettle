@@ -173,7 +173,7 @@ export function DecisionView({ lease, events }: { lease: Lease; events: Ev[] }) 
           )}
           <p className="hint">
             Reasons hash{" "}
-            {keccak256(toBytes(decision.text)) === hash.toLowerCase() ? <b className="fp-ok">matches the hash the referee wrote on chain</b> : <b className="fp-bad">does not match the hash on chain</b>} (<code>{hash.slice(0, 10)}…{hash.slice(-6)}</code>). Model: {decision.value.model.startsWith("claude") ? `Claude (${decision.value.model})` : decision.value.model}.
+            {keccak256(toBytes(decision.text)) === hash.toLowerCase() ? <b className="fp-ok">matches the hash the referee wrote on chain</b> : <b className="fp-bad">does not match the hash on chain</b>} (<code>{hash.slice(0, 10)}…{hash.slice(-6)}</code>). Model: {decision.value.model}.
           </p>
         </>
       )}

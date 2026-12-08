@@ -7,3 +7,6 @@ dist
 .local-store
 screenshots-tmp
 screenshots
+
+.vercel
+.env*.local

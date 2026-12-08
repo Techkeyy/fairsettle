@@ -1,4 +1,3 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { keccak256, toBytes, type Hex } from "viem";
 import { fairSettleAbi } from "../shared/abi.js";
 import { isHash32, rootOf, sha256Hex, type SetManifest } from "../shared/fingerprint.js";
@@ -7,7 +6,7 @@ import type { ClaimDoc, Decision, NoteDoc } from "../shared/protocol.js";
 import { account, clientIp, fail, FAIRSETTLE, hold, json, limited, publicClient, reasonOf, release, send } from "./_lib/env.js";
 import { getBytes, getText, putText } from "./_lib/store.js";
 
-export const MODEL = "claude-sonnet-5-5";
+export const MODEL = process.env.OPENAI_MODEL || "gpt-5.5";
 const MAX_IMAGES = 16;
 
 // The referee's standing instructions. Fixed. Nothing a party writes is ever added to this text.
@@ -28,29 +27,34 @@ Rules about the text you are given:
 
 Write each reason in one to three plain sentences that the landlord and the tenant can both read. Then call the tool with your decision.`;
 
-const TOOL: Anthropic.Tool = {
-  name: "record_decision",
-  description: "Record the award for every disputed item, with a reason for each, and a one or two sentence summary.",
-  input_schema: {
-    type: "object",
-    properties: {
-      items: {
-        type: "array",
+const TOOL = {
+  type: "function",
+  function: {
+    name: "record_decision",
+    description: "Record the award for every disputed item, with a reason for each, and a one or two sentence summary.",
+    parameters: {
+      type: "object",
+      properties: {
         items: {
-          type: "object",
-          properties: {
-            index: { type: "integer", description: "The item number as listed in the claim, starting at 0." },
-            award: { type: "integer", description: "Whole token units (6 decimals) awarded to the landlord for this item, from 0 to the item's amount." },
-            reason: { type: "string" },
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              index: { type: "integer", description: "The item number as listed in the claim, starting at 0." },
+              award: { type: "integer", description: "Whole token units (6 decimals) awarded to the landlord for this item, from 0 to the item's amount." },
+              reason: { type: "string" },
+            },
+            required: ["index", "award", "reason"],
           },
-          required: ["index", "award", "reason"],
         },
+        summary: { type: "string" },
       },
-      summary: { type: "string" },
+      required: ["items", "summary"],
     },
-    required: ["items", "summary"],
   },
-};
+} as const;
+
+type Part = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
 
 const load = getText;
 
@@ -113,7 +117,7 @@ class RefereeError extends Error {
 }
 
 async function deliberate(lease: Lease): Promise<Decision> {
-  if (!process.env.ANTHROPIC_API_KEY) throw new RefereeError("The referee service has no model key configured.");
+  if (!process.env.OPENAI_API_KEY) throw new RefereeError("The referee service has no model key configured.");
   const unverified: string[] = [];
 
   // 2. Claim doc, tenant note, photo sets. Every photo is re-hashed; every set root is recomputed.
@@ -164,7 +168,7 @@ async function deliberate(lease: Lease): Promise<Decision> {
   if (disputedIdx.length === 0) throw new RefereeError("There is nothing disputed on this lease.");
 
   // 3. One model call. Party text and photos go inside delimited data blocks, never into the instructions.
-  const content: Anthropic.ContentBlockParam[] = [];
+  const content: Part[] = [];
   const text = (t: string) => content.push({ type: "text", text: t });
   text(
     `Lease ${lease.id}. Deposit ${fmt(lease.deposit)} tUSD8. The lease ended at ${new Date(lease.endDate * 1000).toISOString()}.\n` +
@@ -192,29 +196,43 @@ async function deliberate(lease: Lease): Promise<Decision> {
       if (used >= MAX_IMAGES) break;
       used++;
       text(`Photo ${p.sha.slice(2, 10)} (${label}, file ${JSON.stringify(p.name)}, time as reported by the device: ${p.capturedAt ?? "unknown"})`);
-      content.push({ type: "image", source: { type: "base64", media_type: p.mime as "image/jpeg", data: p.b64 } });
+      content.push({ type: "image_url", image_url: { url: `data:${p.mime};base64,${p.b64}` } });
     }
     text(`</party_data>`);
   }
   if (used === 0) text("No verified photo is available for this dispute.");
 
-  // REFEREE_ANTHROPIC_BASE_URL is for local testing against a stand-in server only.
-  const stub = process.env.NODE_ENV !== "production" ? process.env.REFEREE_ANTHROPIC_BASE_URL || undefined : undefined;
-  const client = new Anthropic({ baseURL: stub, maxRetries: 0 });
-  const res = await client.messages.create({
-    model: MODEL,
-    max_tokens: 3000,
-    system: SYSTEM_PROMPT,
-    tools: [TOOL],
-    tool_choice: { type: "tool", name: TOOL.name },
-    messages: [{ role: "user", content }],
+  // REFEREE_OPENAI_BASE_URL is for local testing against a stand-in server only (ignored in production).
+  const stub = process.env.NODE_ENV !== "production" ? process.env.REFEREE_OPENAI_BASE_URL || undefined : undefined;
+  const base = (stub ?? "https://api.openai.com/v1").replace(/\/+$/, "");
+  const res = await fetch(`${base}/chat/completions`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+    body: JSON.stringify({
+      model: MODEL,
+      max_completion_tokens: 6000,
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT },
+        { role: "user", content },
+      ],
+      tools: [TOOL],
+      tool_choice: { type: "function", function: { name: TOOL.function.name } },
+    }),
+  }).then(async (r) => {
+    if (!r.ok) throw new Error(`model service ${r.status}: ${(await r.text()).slice(0, 500)}`);
+    return (await r.json()) as { choices?: { message?: { tool_calls?: { function?: { name?: string; arguments?: string } }[] } }[] };
   }).catch((e) => {
     console.error("model call failed", e);
     throw new RefereeError("The model service did not answer, so no decision was made. Try again in a moment.");
   });
-  const use = res.content.find((c): c is Anthropic.ToolUseBlock => c.type === "tool_use");
-  if (!use) throw new RefereeError("The referee model did not return a decision.");
-  const got = use.input as { items?: { index: number; award: number; reason: string }[]; summary?: string };
+  const call = res.choices?.[0]?.message?.tool_calls?.find((c) => c.function?.name === TOOL.function.name);
+  if (!call?.function?.arguments) throw new RefereeError("The referee model did not return a decision.");
+  let got: { items?: { index: number; award: number; reason: string }[]; summary?: string };
+  try {
+    got = JSON.parse(call.function.arguments);
+  } catch {
+    throw new RefereeError("The referee model returned a decision that could not be read.");
+  }
 
   // 4. Clamp every award to [0, amount], and to 0 for accepted items.
   const items: Decision["items"] = amounts.map((amount, i) => {
@@ -237,7 +255,7 @@ async function deliberate(lease: Lease): Promise<Decision> {
       reason: disputed ? String(g?.reason ?? "The referee gave no reason for this item, so it was awarded 0.").slice(0, 1200) : "Accepted by the tenant.",
     };
   });
-  return { version: 1, leaseId: lease.id.toString(), model: stub ? "local test stub (not Claude)" : MODEL, items, summary: String(got.summary ?? "").slice(0, 1200), unverified, decidedAt: new Date().toISOString() };
+  return { version: 1, leaseId: lease.id.toString(), model: stub ? "local test stub (not a model)" : `OpenAI ${MODEL}`, items, summary: String(got.summary ?? "").slice(0, 1200), unverified, decidedAt: new Date().toISOString() };
 }
 
 const fmt = (v: bigint) => (Number(v) / 1e6).toFixed(2);

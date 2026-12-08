@@ -1,5 +1,5 @@
 // Local testing only. Seeds a local Aevum fork (anvil, chain 440050) with leases in every state, through the real API.
-// Needs: anvil on :8555 with the contract deployed, `pnpm dev` on :5173 (api), and scripts/fake-anthropic.mjs for the referee.
+// Needs: anvil on :8555 with the contract deployed, `pnpm dev` on :5173 (api), and scripts/fake-openai.mjs for the referee.
 // Uses anvil's public dev keys (accounts 0 landlord, 1 tenant). Never run against a real network.
 import { createPublicClient, createWalletClient, http, parseSignature, keccak256, toBytes, concat, defineChain } from "viem";
 import { privateKeyToAccount } from "viem/accounts";

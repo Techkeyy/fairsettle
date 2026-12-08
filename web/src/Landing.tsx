@@ -214,7 +214,7 @@ function BuiltOn() {
         <div className="built-grid">
           <div><h4>{IS_TESTNET ? "Aevum testnet (chain 44005)" : `Local Aevum fork (chain ${CHAIN_ID})`}</h4><p>The FairSettle contract holds every deposit and every rule. It has no owner, no pause and no fees.</p></div>
           <div><h4>tUSD8, gasless deposits</h4><p>The deposit token supports signed transfers (EIP-3009). The tenant signs once; a relayer pays the network fee. <code>{TUSD8.slice(0, 10)}…</code></p></div>
-          <div><h4>Claude as the referee</h4><p>Claude reads the claim, the statements and the verified photos, and writes a reason for each disputed item. Its reasons are stored and hashed on chain.</p></div>
+          <div><h4>An AI model as the referee</h4><p>An AI model (OpenAI GPT-5.5) reads the claim, the statements and the verified photos, and writes a reason for each disputed item. Its reasons are stored and hashed on chain, and the contract bounds what it can award.</p></div>
         </div>
       </div>
     </section>
